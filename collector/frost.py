@@ -201,10 +201,18 @@ def _comparable(location: dict) -> tuple:
 
 
 def _thing(garage: Garage) -> dict:
+    properties = {"pNumber": garage.p_number, "address": garage.address, "operatorUrl": garage.operator_url}
+    # Only set when maintained, so Things of garages without prices stay as they are
+    if garage.prices is not None:
+        properties["prices"] = {
+            "hourlyRate": garage.prices.hourly_rate,
+            "dailyMaximum": garage.prices.daily_maximum,
+            "asOf": garage.prices.as_of.isoformat(),
+        }
     return {
         "name": f"{garage.p_number} {garage.name}",
         "description": f"Parking garage {garage.p_number}",
-        "properties": {"pNumber": garage.p_number, "address": garage.address, "operatorUrl": garage.operator_url},
+        "properties": properties,
     }
 
 

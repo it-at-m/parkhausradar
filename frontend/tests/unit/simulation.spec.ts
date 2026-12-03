@@ -100,6 +100,8 @@ describe("createSimulation", () => {
     // then
     expect(appGarages.some((g) => g.operatorUrl !== null)).toBe(true);
     expect(appGarages.some((g) => g.operatorUrl === null)).toBe(true);
+    expect(appGarages.some((g) => g.prices !== null)).toBe(true);
+    expect(appGarages.some((g) => g.prices === null)).toBe(true);
   });
 
   test("keeps the free spaces of a frozen counter over the day", () => {

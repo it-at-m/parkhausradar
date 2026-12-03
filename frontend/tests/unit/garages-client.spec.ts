@@ -62,7 +62,49 @@ describe("toGarage", () => {
       ],
       freeSpaces: { value: 42, measuredAt: new Date("2026-10-14T12:00:00Z") },
       capacity: { value: 314, measuredAt: new Date("2026-10-14T12:00:00Z") },
+      prices: null,
     });
+  });
+
+  test("translates maintained prices", () => {
+    // given
+    const withPrices = thing({
+      properties: {
+        pNumber: "P3",
+        address: null,
+        operatorUrl: null,
+        prices: { hourlyRate: 4.5, dailyMaximum: null, asOf: "2026-12-01" },
+      },
+    });
+
+    // when
+    const garage = toGarage(withPrices);
+
+    // then
+    expect(garage.prices).toEqual({
+      hourlyRate: 4.5,
+      dailyMaximum: null,
+      asOf: new Date("2026-12-01T00:00:00Z"),
+    });
+  });
+
+  test.for([
+    { hourlyRate: -1, dailyMaximum: 20, asOf: "2026-12-01" },
+    { hourlyRate: null, dailyMaximum: null, asOf: "2026-12-01" },
+    { hourlyRate: 4.5, dailyMaximum: 20, asOf: "01.12.2026" },
+  ])("keeps the garage but leaves out the invalid prices %o", (prices) => {
+    // given
+    vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    const withInvalidPrices = thing({
+      properties: { pNumber: "P3", address: null, operatorUrl: null, prices },
+    });
+
+    // when
+    const garage = toGarage(withInvalidPrices);
+
+    // then
+    expect(garage.name).toBe("Testparkhaus Nord");
+    expect(garage.prices).toBeNull();
   });
 
   test("has no measurement while a datastream has no observation yet", () => {

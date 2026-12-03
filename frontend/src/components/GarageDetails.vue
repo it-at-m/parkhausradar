@@ -142,6 +142,47 @@
             </p>
           </v-sheet>
 
+          <!-- Only for garages with prices maintained in the collector -->
+          <v-sheet
+            v-if="garage.prices"
+            class="pa-4 mt-3"
+            data-test="garage-details-prices"
+            :color="innerSurfaceColor"
+            rounded="lg"
+          >
+            <h3 class="text-title-small mt-0 mb-2">
+              {{ t("components.garageDetails.prices") }}
+            </h3>
+            <dl class="prices text-body-large">
+              <template v-if="garage.prices.hourlyRate !== null">
+                <dt class="text-medium-emphasis">
+                  {{ t("components.garageDetails.hourlyRate") }}
+                </dt>
+                <dd data-test="garage-details-hourly-rate">
+                  {{ toCurrencyString(garage.prices.hourlyRate, locale) }}
+                </dd>
+              </template>
+              <template v-if="garage.prices.dailyMaximum !== null">
+                <dt class="text-medium-emphasis">
+                  {{ t("components.garageDetails.dailyMaximum") }}
+                </dt>
+                <dd data-test="garage-details-daily-maximum">
+                  {{ toCurrencyString(garage.prices.dailyMaximum, locale) }}
+                </dd>
+              </template>
+            </dl>
+            <p
+              class="meta mt-2 text-body-small text-medium-emphasis"
+              data-test="garage-details-prices-as-of"
+            >
+              {{
+                t("components.garageDetails.pricesAsOf", {
+                  date: toCalendarDateString(garage.prices.asOf, locale),
+                })
+              }}
+            </p>
+          </v-sheet>
+
           <v-defaults-provider :defaults="ACTION_BUTTON_DEFAULTS">
             <div class="d-flex ga-2 mt-3">
               <!-- Opens the remembered app directly, otherwise lets users choose one -->
@@ -236,7 +277,12 @@ import {
 } from "@/constants";
 import { useSettingsStore } from "@/stores/settings";
 import { useSnackbarStore } from "@/stores/snackbar";
-import { toPercentString, toRelativeTimeString } from "@/util/formatter";
+import {
+  toCalendarDateString,
+  toCurrencyString,
+  toPercentString,
+  toRelativeTimeString,
+} from "@/util/formatter";
 import { getGarageLink } from "@/util/garageLink";
 import { getGarageStatus, getOccupancy } from "@/util/garageStatus";
 import { getRouteUrl } from "@/util/mapApps";
@@ -435,6 +481,17 @@ onMounted(() => root.value?.focus({ preventScroll: true }));
 
 .meta {
   letter-spacing: 0;
+}
+
+.prices {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+}
+
+.prices dd {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
 }
 
 @media (prefers-reduced-motion: reduce) {

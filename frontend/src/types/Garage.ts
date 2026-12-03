@@ -5,6 +5,14 @@ export interface Measurement {
   measuredAt: Date;
 }
 
+/** Parking fees in euros, maintained by hand, so they may be outdated */
+export interface Prices {
+  hourlyRate: number | null;
+  dailyMaximum: number | null;
+  /** Day the prices were checked on, at midnight UTC */
+  asOf: Date;
+}
+
 export interface Garage {
   pNumber: string;
   name: string;
@@ -16,4 +24,6 @@ export interface Garage {
   freeSpaces: Measurement | null;
   /** null if the counting system has not reported a value yet */
   capacity: Measurement | null;
+  /** null if no prices are maintained for the garage */
+  prices: Prices | null;
 }

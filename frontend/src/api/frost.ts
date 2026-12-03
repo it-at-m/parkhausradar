@@ -22,6 +22,13 @@ export interface FrostLocation {
   properties: { type: LocationType };
 }
 
+/** Parking fees in euros as maintained by hand in the collector, asOf is a date like 2026-12-01 */
+export interface FrostPrices {
+  hourlyRate: number | null;
+  dailyMaximum: number | null;
+  asOf: string;
+}
+
 export interface FrostThing {
   "@iot.id": number;
   name: string;
@@ -29,6 +36,8 @@ export interface FrostThing {
     pNumber: string;
     address: string | null;
     operatorUrl: string | null;
+    /** Missing for garages without maintained prices */
+    prices?: FrostPrices | null;
   };
   Locations: FrostLocation[];
   Datastreams: FrostDatastream[];

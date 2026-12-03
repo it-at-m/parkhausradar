@@ -3,6 +3,7 @@
     "pNumber": "P3",
     "name": "Testparkhaus Nord",
     "operatorUrl": "https://www.example.com/testparkhaus-nord",
+    "prices": { "hourlyRate": 4.5, "dailyMaximum": 32, "asOf": "2026-12-01" },
     "capacity": 314,
     "location": [11.57519, 48.142269],
     "entrances": [[11.57519, 48.142269]]
@@ -11,6 +12,7 @@
     "pNumber": "P6",
     "name": "Testgarage Süd",
     "operatorUrl": "https://parken.example.org/",
+    "prices": { "hourlyRate": 3, "dailyMaximum": null, "asOf": "2026-11-15" },
     "capacity": 150,
     "location": [11.57395181200344, 48.13424935024725],
     "entrances": [[11.57395181200344, 48.13424935024725]]
@@ -19,6 +21,7 @@
     "pNumber": "P8",
     "name": "Testparkhaus Mitte",
     "operatorUrl": "https://www.example.net/",
+    "prices": { "hourlyRate": null, "dailyMaximum": 25, "asOf": "2026-12-01" },
     "capacity": 160,
     "location": [11.570128, 48.137325],
     "entrances": [[11.570128, 48.137325]]

@@ -29,6 +29,7 @@ function createGarage(overrides: Partial<Garage> = {}): Garage {
     name: "Oper",
     address: "Max-Joseph-Platz 4, München",
     operatorUrl: null,
+    prices: null,
     location: [11.578, 48.139],
     entrances: [],
     freeSpaces: {
@@ -146,6 +147,65 @@ describe("GarageDetails content", () => {
         .get("[data-test=garage-details-occupancy]")
         .attributes("aria-valuenow")
     ).toBe("22");
+  });
+
+  test("shows the maintained prices with their date", () => {
+    // when
+    const wrapper = mountDetails(
+      createGarage({
+        prices: {
+          hourlyRate: 4.5,
+          dailyMaximum: 32,
+          asOf: new Date("2026-12-01T00:00:00Z"),
+        },
+      })
+    );
+
+    // then
+    const prices = wrapper.get("[data-test=garage-details-prices]");
+    expect(prices.text()).toContain("Preise");
+    expect(prices.text()).toContain("Pro Stunde");
+    expect(
+      wrapper.get("[data-test=garage-details-hourly-rate]").text()
+    ).toMatch(/^4,50\s€$/);
+    expect(prices.text()).toContain("Tageshöchstsatz");
+    expect(
+      wrapper.get("[data-test=garage-details-daily-maximum]").text()
+    ).toMatch(/^32,00\s€$/);
+    expect(wrapper.get("[data-test=garage-details-prices-as-of]").text()).toBe(
+      "Stand: 01.12.2026, ohne Gewähr"
+    );
+  });
+
+  test("leaves out a price that is not maintained", () => {
+    // when
+    const wrapper = mountDetails(
+      createGarage({
+        prices: {
+          hourlyRate: null,
+          dailyMaximum: 25,
+          asOf: new Date("2026-12-01T00:00:00Z"),
+        },
+      })
+    );
+
+    // then
+    expect(
+      wrapper.find("[data-test=garage-details-hourly-rate]").exists()
+    ).toBe(false);
+    expect(
+      wrapper.get("[data-test=garage-details-daily-maximum]").text()
+    ).toMatch(/^25,00\s€$/);
+  });
+
+  test("leaves out the prices if none are maintained", () => {
+    // when
+    const wrapper = mountDetails(createGarage());
+
+    // then
+    expect(wrapper.find("[data-test=garage-details-prices]").exists()).toBe(
+      false
+    );
   });
 
   test("leaves out the address if it is unknown", () => {

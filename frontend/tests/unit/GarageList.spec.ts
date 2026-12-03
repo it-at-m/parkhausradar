@@ -27,6 +27,7 @@ function createGarage(
     name,
     address: null,
     operatorUrl: null,
+    prices: null,
     location: [11.578, 48.139],
     entrances: [],
     freeSpaces: {

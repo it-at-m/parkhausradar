@@ -40,6 +40,7 @@ const OPER: Garage = {
   name: "Oper",
   address: null,
   operatorUrl: null,
+  prices: null,
   location: [11.578, 48.139],
   entrances: [],
   freeSpaces: { value: 312, measuredAt: new Date() },
