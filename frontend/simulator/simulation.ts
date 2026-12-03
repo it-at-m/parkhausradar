@@ -1,11 +1,16 @@
 // Simulated parking garages for local development, answered by the dev server instead of the FROST-Server.
 // Every start assigns the main data quality cases to randomly chosen garages, so no fault sticks to one garage.
-import type { FrostDatastream, FrostThing } from "../src/api/frost.ts";
+import type {
+  FrostDatastream,
+  FrostPrices,
+  FrostThing,
+} from "../src/api/frost.ts";
 
 export interface SimulatedGarage {
   pNumber: string;
   name: string;
   operatorUrl: string | null;
+  prices?: FrostPrices;
   capacity: number;
   location: [number, number];
   entrances: [number, number][];
@@ -155,6 +160,7 @@ export function createSimulation(
           pNumber: garage.pNumber,
           address: null,
           operatorUrl: garage.operatorUrl,
+          ...(garage.prices && { prices: garage.prices }),
         },
         Locations: [
           {

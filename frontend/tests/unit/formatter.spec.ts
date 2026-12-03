@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  toCalendarDateString,
+  toCurrencyString,
   toPercentString,
   toRelativeTimeString,
 } from "../../src/util/formatter";
@@ -51,4 +53,22 @@ describe("toPercentString", () => {
       expect(result.replace(/\s/g, " ")).toBe(expected);
     }
   );
+});
+
+describe("toCurrencyString", () => {
+  test.for([
+    { euros: 4.5, locale: "de", expected: /^4,50\s€$/ },
+    { euros: 32, locale: "de", expected: /^32,00\s€$/ },
+    { euros: 4.5, locale: "en", expected: /^€4\.50$/ },
+  ])("formats $euros in $locale", ({ euros, locale, expected }) => {
+    expect(toCurrencyString(euros, locale)).toMatch(expected);
+  });
+});
+
+describe("toCalendarDateString", () => {
+  test("shows the stored day regardless of the time zone", () => {
+    expect(toCalendarDateString(new Date("2026-12-01T00:00:00Z"), "de")).toBe(
+      "01.12.2026"
+    );
+  });
 });

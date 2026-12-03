@@ -47,3 +47,18 @@ export function toRelativeTimeString(
   }
   return format.format(Math.round(hours / 24), "day");
 }
+
+export function toCurrencyString(euros: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "EUR",
+  }).format(euros);
+}
+
+/** Formats a calendar day kept at midnight UTC, so it shows the same day in every time zone */
+export function toCalendarDateString(date: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(date);
+}

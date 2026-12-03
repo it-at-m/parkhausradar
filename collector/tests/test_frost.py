@@ -1,10 +1,10 @@
 import threading
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from frost import FrostClient, sync_garages, write_observations
-from garages import Garage
+from garages import Garage, Prices
 from source import Reading
 
 DATASTREAM_IDS = {"P1": {"freeSpaces": 1, "capacity": 2}, "P2": {"freeSpaces": 3, "capacity": 4}}
@@ -116,6 +116,23 @@ class SyncGaragesTest(unittest.TestCase):
 
         self.assertEqual(frost.reads, ["Sensors", "ObservedProperties", "ObservedProperties", "Things"])
         self.assertNotIn("Projects", str(frost.creates))
+
+    def test_leaves_out_prices_that_are_not_maintained(self):
+        frost = SyncingFrost(project_id=None)
+
+        sync_garages(frost, [GARAGE])
+
+        [thing] = [entity for path, entity in frost.creates if path == "Things"]
+        self.assertEqual(thing["properties"], {"pNumber": "P1", "address": None, "operatorUrl": None})
+
+    def test_writes_maintained_prices_to_the_thing(self):
+        frost = SyncingFrost(project_id=None)
+        garage = Garage("P1", "Altstadt", None, None, (11.57, 48.13), ((11.58, 48.14),), Prices(4.5, None, date(2026, 12, 1)))
+
+        sync_garages(frost, [garage])
+
+        [thing] = [entity for path, entity in frost.creates if path == "Things"]
+        self.assertEqual(thing["properties"]["prices"], {"hourlyRate": 4.5, "dailyMaximum": None, "asOf": "2026-12-01"})
 
 
 class QuietHandler(BaseHTTPRequestHandler):

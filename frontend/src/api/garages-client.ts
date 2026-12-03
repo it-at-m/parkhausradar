@@ -2,9 +2,10 @@ import type {
   DatastreamType,
   FrostCollection,
   FrostDatastream,
+  FrostPrices,
   FrostThing,
 } from "@/api/frost";
-import type { Garage, Measurement } from "@/types/Garage";
+import type { Garage, Measurement, Prices } from "@/types/Garage";
 
 import { defaultResponseHandler, getConfig } from "@/api/fetch-utils";
 import { FROST_THINGS_PATH, garagesQuery } from "@/api/frost";
@@ -43,7 +44,7 @@ export function toGarages(things: FrostThing[]): Garage[] {
  * Things that do not match the model written by the collector are rejected instead of being shown incompletely.
  */
 export function toGarage(thing: FrostThing): Garage {
-  const { pNumber, address, operatorUrl } = thing.properties;
+  const { pNumber, address, operatorUrl, prices } = thing.properties;
   const garages = thing.Locations.filter((l) => l.properties.type === "garage");
   const [garage] = garages;
   if (!garage || garages.length !== 1) {
@@ -96,7 +97,39 @@ export function toGarage(thing: FrostThing): Garage {
     ).map((l) => l.location.coordinates),
     freeSpaces: latestMeasurement(pNumber, thing.Datastreams, "freeSpaces"),
     capacity: latestMeasurement(pNumber, thing.Datastreams, "capacity"),
+    prices: toPrices(pNumber, prices),
   };
+}
+
+/**
+ * Prices are an optional extra, so invalid ones are left out instead of hiding the whole garage.
+ */
+function toPrices(
+  pNumber: string,
+  prices: FrostPrices | null | undefined
+): Prices | null {
+  if (prices === null || prices === undefined) {
+    return null;
+  }
+  const { hourlyRate, dailyMaximum, asOf } = prices;
+  const amounts = [hourlyRate, dailyMaximum];
+  const validAmounts = amounts.every(
+    (amount) =>
+      amount === null ||
+      (typeof amount === "number" && Number.isFinite(amount) && amount >= 0)
+  );
+  const asOfDate = /^\d{4}-\d{2}-\d{2}$/.test(asOf)
+    ? new Date(`${asOf}T00:00:00Z`)
+    : new Date(Number.NaN);
+  if (
+    !validAmounts ||
+    amounts.every((amount) => amount === null) ||
+    Number.isNaN(asOfDate.getTime())
+  ) {
+    console.debug(`${pNumber}: ignoring invalid prices`, prices);
+    return null;
+  }
+  return { hourlyRate, dailyMaximum, asOf: asOfDate };
 }
 
 // URL.canParse is missing before Safari 17, the build targets Safari 16.4
