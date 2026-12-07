@@ -18,7 +18,7 @@ services:
       retries: 20
 
   frost:
-    image: fraunhoferiosb/frost-server-http:2.8.2@sha256:d580d8132863bc66e77b7032998b556328edaf05460d12666a0a8ba81e928c11
+    image: fraunhoferiosb/frost-server-http:2.8.4@sha256:c4eaf493d486c2d28c644327903d12b6db4d3025e1a4fc7a83b431720ea411d0
     depends_on:
       postgis:
         condition: service_healthy
