@@ -2,6 +2,7 @@
   <div
     ref="mapContainer"
     class="the-map"
+    data-nosnippet
     role="region"
     :aria-label="t('components.theMap.label')"
     :style="{ '--map-bottom-inset': `${inset.bottom}px` }"
@@ -22,6 +23,7 @@
   <v-snackbar
     v-model="garagesErrorShown"
     data-test="garages-error"
+    data-nosnippet
     :color="STATUS_INDICATORS.ERROR"
     :timeout="-1"
   >

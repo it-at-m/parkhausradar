@@ -156,7 +156,9 @@ describe("index page", () => {
     const heading = document.querySelector("h1");
     expect(heading?.textContent.trim()).toBe("Parkhausradar");
     expect(document.activeElement).toBe(heading);
-    expect(document.title).toBe("Parkhausradar");
+    expect(document.title).toBe(
+      "Freie Parkplätze in Münchner Parkhäusern - Parkhausradar"
+    );
   });
 
   test("leaves the focus with the details of a linked garage", async () => {

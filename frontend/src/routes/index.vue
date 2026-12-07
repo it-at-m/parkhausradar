@@ -97,10 +97,12 @@ import { APP_NAME } from "@/constants";
 import { focusPageHeading, isFocusInClosedDetails } from "@/util/focus";
 import { GARAGE_LINK_QUERY } from "@/util/garageLink";
 
-// Every page sets its own title, restoring the previous one could overwrite the title of the next page
-useTitle(APP_NAME, { restoreOnUnmount: false });
-
 const { t } = useI18n();
+
+// Every page sets its own title, restoring the previous one could overwrite the title of the next page
+useTitle(() => `${t("routes.index.title")} - ${APP_NAME}`, {
+  restoreOnUnmount: false,
+});
 const { xs } = useDisplay();
 const query = useQueryState();
 const { garages, loaded } = useGarages();
