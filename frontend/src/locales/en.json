@@ -82,6 +82,7 @@
   },
   "routes": {
     "index": {
+      "title": "Free spaces in Munich parking garages",
       "list": "Parkhausradar, parking garage list",
       "closeDetails": "Parkhausradar, close details"
     },
