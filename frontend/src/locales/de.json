@@ -82,7 +82,7 @@
   },
   "routes": {
     "index": {
-      "title": "Freie Parkplätze in Münchner Parkhäusern",
+      "title": "Parkhausradar München",
       "list": "Parkhausradar, Parkhausliste",
       "closeDetails": "Parkhausradar, Details schließen"
     },
