@@ -431,6 +431,11 @@ describe("TheMap keyboard focus", () => {
     marker.focus();
   }
 
+  function focusWithClick(marker: HTMLElement) {
+    vi.spyOn(marker, "matches").mockReturnValue(false);
+    marker.focus();
+  }
+
   test("moves a marker focused outside of the visible area into view", async () => {
     // given
     await mountMap();
@@ -511,7 +516,7 @@ describe("TheMap keyboard focus", () => {
     fakeMap().project.mockReturnValue({ x: 1500, y: 400 });
 
     // when
-    findMarker("Oper").focus();
+    focusWithClick(findMarker("Oper"));
     await flushPromises();
 
     // then
