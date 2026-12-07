@@ -16,7 +16,7 @@ Live occupancy of the parking garages in Munich's city center on an interactive 
 
 ## Set up
 
-The frontend lives in `frontend/` and needs npm 11.6 or newer. There are two ways to run it:
+The frontend lives in `frontend/` and needs Node.js 26 (26.13 or later) and npm 11 (11.20 or later). There are two ways to run it:
 
 | Command (in `frontend/`) | Data |
 | --- | --- |
