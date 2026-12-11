@@ -5,6 +5,8 @@ import type { Garage } from "../../src/types/Garage";
 import {
   getGarageStatus,
   getOccupancy,
+  getTotalFreeShare,
+  isCityCenterBusy,
   isGarageDataOutdated,
 } from "../../src/util/garageStatus";
 
@@ -120,4 +122,93 @@ describe("getOccupancy", () => {
       expect(occupancy).toBe(expected);
     }
   );
+});
+
+describe("getTotalFreeShare", () => {
+  test("weights the garages by their capacity", () => {
+    // when
+    const share = getTotalFreeShare(
+      [createGarage(10, 100), createGarage(290, 900)],
+      NOW
+    );
+
+    // then
+    expect(share).toBe(0.3);
+  });
+
+  test("leaves out garages with outdated or implausible counts", () => {
+    // when
+    const share = getTotalFreeShare(
+      [
+        createGarage(10, 100),
+        createGarage(0, 400, 20),
+        createGarage(463, 160),
+        createGarage(30, 100),
+      ],
+      NOW
+    );
+
+    // then
+    expect(share).toBe(0.2);
+  });
+
+  test.for([
+    { case: "fewer than half of the garages", ageInMinutes: [0, 20, 20] },
+    { case: "no garage", ageInMinutes: [20, 20] },
+  ])("is null if $case report current counts", ({ ageInMinutes }) => {
+    // when
+    const share = getTotalFreeShare(
+      ageInMinutes.map((age) => createGarage(0, 400, age)),
+      NOW
+    );
+
+    // then
+    expect(share).toBeNull();
+  });
+
+  test("is null without garages", () => {
+    // when
+    const share = getTotalFreeShare([], NOW);
+
+    // then
+    expect(share).toBeNull();
+  });
+});
+
+describe("isCityCenterBusy", () => {
+  test.for([
+    { free: 39, wasBusy: false, expected: true },
+    { free: 40, wasBusy: false, expected: false },
+    { free: 47, wasBusy: true, expected: true },
+    { free: 48, wasBusy: true, expected: false },
+  ])(
+    "is $expected for $free of 400 free spaces if it was busy before: $wasBusy",
+    ({ free, wasBusy, expected }) => {
+      // when
+      const busy = isCityCenterBusy(
+        [createGarage(free, 400), createGarage(0, 0)],
+        NOW,
+        wasBusy
+      );
+
+      // then
+      expect(busy).toBe(expected);
+    }
+  );
+
+  test("is false if too few garages report current counts", () => {
+    // when
+    const busy = isCityCenterBusy(
+      [
+        createGarage(0, 400),
+        createGarage(0, 400, 20),
+        createGarage(0, 400, 20),
+      ],
+      NOW,
+      true
+    );
+
+    // then
+    expect(busy).toBe(false);
+  });
 });
