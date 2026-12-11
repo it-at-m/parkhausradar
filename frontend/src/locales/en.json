@@ -67,7 +67,14 @@
       "loading": "Loading parking garages",
       "loadError": "The parking garages could not be loaded.",
       "empty": "No parking garages available.",
-      "close": "Parkhausradar, close list"
+      "close": "Parkhausradar, close list",
+      "busy": {
+        "title": "City center very busy",
+        "text": "Park at a Park and Ride site on the outskirts or take MVG buses and trains.",
+        "parkAndRide": "Park and Ride",
+        "mvg": "MVG journey planner",
+        "close": "Close hint"
+      }
     },
     "garageRouteDialog": {
       "title": "Route to {name}",
@@ -84,7 +91,9 @@
     "index": {
       "title": "Parkhausradar Munich",
       "list": "Parkhausradar, parking garage list",
-      "closeDetails": "Parkhausradar, close details"
+      "closeDetails": "Parkhausradar, close details",
+      "busyHint": "City center very busy",
+      "busyHintLabel": "City center very busy, show alternatives"
     },
     "info": {
       "title": "About Parkhausradar",

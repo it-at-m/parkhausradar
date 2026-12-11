@@ -25,6 +25,24 @@
         :aria-expanded="detailsInPanel ? undefined : listVisible"
         @click="toggleView"
       />
+      <!-- Small, so it does not cover the markers. The alternatives are in the list it opens. -->
+      <v-btn
+        v-if="busyHintShown"
+        data-test="busy-hint-btn"
+        class="busy-hint align-self-start text-body-medium"
+        :aria-label="t('routes.index.busyHintLabel')"
+        :append-icon="mdiChevronRight"
+        height="36"
+        rounded="pill"
+        @click="showList"
+      >
+        <span
+          class="busy-dot me-2"
+          :style="{ background: GARAGE_STATUS_COLORS.full.background }"
+          aria-hidden="true"
+        />
+        {{ t("routes.index.busyHint") }}
+      </v-btn>
       <div
         ref="panelRow"
         class="panel-row d-flex align-start align-self-start ga-4"
@@ -78,7 +96,7 @@
 import type { Garage } from "@/types/Garage";
 import type { ComponentPublicInstance } from "vue";
 
-import { mdiArrowLeft, mdiFormatListBulleted } from "@mdi/js";
+import { mdiArrowLeft, mdiChevronRight, mdiFormatListBulleted } from "@mdi/js";
 import { useElementBounding, useElementSize, useTitle } from "@vueuse/core";
 import { computed, onMounted, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -91,9 +109,11 @@ import GarageList from "@/components/GarageList.vue";
 import RevealTransition from "@/components/RevealTransition.vue";
 import TheMap from "@/components/TheMap.vue";
 import TheSettings from "@/components/TheSettings.vue";
+import { useCityCenterBusy } from "@/composables/useCityCenterBusy";
 import { useGarages } from "@/composables/useGarages";
 import { useQueryState } from "@/composables/useQueryState";
-import { APP_NAME } from "@/constants";
+import { APP_NAME, GARAGE_STATUS_COLORS } from "@/constants";
+import { useBusyHintStore } from "@/stores/busyHint";
 import { focusPageHeading, isFocusInClosedDetails } from "@/util/focus";
 import { GARAGE_LINK_QUERY } from "@/util/garageLink";
 
@@ -144,6 +164,16 @@ const listVisible = computed(
 );
 const detailsInPanel = computed(
   () => !xs.value && selectedGarage.value !== null
+);
+const cityCenterBusy = useCityCenterBusy();
+const busyHintStore = useBusyHintStore();
+// Only on the bare map, the list shows the hint itself and the details take its place
+const busyHintShown = computed(
+  () =>
+    cityCenterBusy.value &&
+    !busyHintStore.dismissed &&
+    !listShown.value &&
+    !selectedGarage.value
 );
 const panelShown = computed(
   () => !xs.value && (listShown.value || detailsInPanel.value)
@@ -251,8 +281,19 @@ onMounted(() => focusPageHeading(heading.value));
 }
 
 .view-toggle,
+.busy-hint,
 .panel-row > * {
   pointer-events: auto;
+}
+
+.busy-hint {
+  padding-inline: 14px 10px;
+}
+
+.busy-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 
 .view-toggle {

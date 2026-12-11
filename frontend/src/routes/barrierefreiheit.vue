@@ -44,9 +44,10 @@
       links öffnen.
     </p>
     <p>
-      <strong>Externe Angebote:</strong> Die verlinkten Routenplaner und
-      Websites der Parkhausbetreiber sind Angebote Dritter, für deren
-      Barrierefreiheit wir nicht verantwortlich sind.
+      <strong>Externe Angebote:</strong> Die verlinkten Routenplaner, die
+      Websites der Parkhausbetreiber sowie die Seiten von MVV und MVG sind
+      Angebote Dritter, für deren Barrierefreiheit wir nicht verantwortlich
+      sind.
     </p>
 
     <h2 class="text-title-large">

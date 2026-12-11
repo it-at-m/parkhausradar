@@ -29,6 +29,58 @@
           {{ t("components.garageList.title") }}
         </h2>
       </div>
+      <!-- A box like the ones in the details and the settings, as the red markers already show how full it is -->
+      <v-sheet
+        v-if="cityCenterBusy && !busyHintStore.dismissed"
+        data-test="garage-list-busy"
+        class="flex-0-0 overflow-hidden"
+        :class="xs ? 'mt-4 mx-4' : 'mt-2 mx-2 mb-4'"
+        :color="xs ? 'surface' : 'surface-light'"
+        rounded="lg"
+      >
+        <div :class="xs ? 'pa-4' : 'px-3 py-3'">
+          <div class="d-flex align-center ga-2">
+            <p class="flex-grow-1 text-title-small">
+              {{ t("components.garageList.busy.title") }}
+            </p>
+            <!-- Pulled into the padding, so the icon lines up with the icons of the links below -->
+            <v-icon-btn
+              data-test="garage-list-busy-close-btn"
+              class="my-n2 me-n2"
+              :icon="mdiClose"
+              :aria-label="t('components.garageList.busy.close')"
+              variant="text"
+              size="32"
+              icon-size="18"
+              @click="dismissBusyHint"
+            />
+          </div>
+          <p class="mt-1 text-body-medium text-medium-emphasis">
+            {{ t("components.garageList.busy.text") }}
+          </p>
+        </div>
+        <v-list-item
+          v-for="link in busyLinks"
+          :key="link.name"
+          class="border-t"
+          :class="{ 'px-3': !xs }"
+          :data-test="`garage-list-busy-${link.name}`"
+          :href="link.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          :title="link.text"
+          lines="one"
+        >
+          <template #append>
+            <v-icon
+              class="text-medium-emphasis"
+              :icon="mdiOpenInNew"
+              size="small"
+            />
+            <span class="d-sr-only">{{ t("common.opensInNewTab") }}</span>
+          </template>
+        </v-list-item>
+      </v-sheet>
       <div
         v-if="sortedGarages.length"
         class="d-flex align-end text-label-large text-medium-emphasis mb-2"
@@ -150,15 +202,17 @@
 <script setup lang="ts">
 import type { Garage } from "@/types/Garage";
 
-import { mdiArrowLeft } from "@mdi/js";
+import { mdiArrowLeft, mdiClose, mdiOpenInNew } from "@mdi/js";
 import { useEventListener, useIntervalFn, useNow } from "@vueuse/core";
 import { computed, onMounted, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 
 import AppNameButton from "@/components/AppNameButton.vue";
+import { useCityCenterBusy } from "@/composables/useCityCenterBusy";
 import { useGarages } from "@/composables/useGarages";
 import { GARAGE_STATUS_COLORS, UNKNOWN_FREE_SPACES } from "@/constants";
+import { useBusyHintStore } from "@/stores/busyHint";
 import { toPercentString } from "@/util/formatter";
 import {
   getGarageStatus,
@@ -166,6 +220,10 @@ import {
   isGarageDataOutdated,
 } from "@/util/garageStatus";
 import { isOverlayOpen } from "@/util/overlay";
+
+const PARK_AND_RIDE_URL =
+  "https://www.mvv-muenchen.de/netz-plaene-medien/informationen-zu-bahnhoefen/parkplatzangebot-park-ride-p-r";
+const MVG_JOURNEY_PLANNER_URL = "https://www.mvg.de/verbindungen.html";
 
 const props = defineProps<{
   selectedGarage: Garage | null;
@@ -184,6 +242,20 @@ const now = useNow({
   scheduler: (callback) => useIntervalFn(callback, 30_000),
 });
 const root = useTemplateRef("root");
+const busyLinks = computed(() => [
+  {
+    name: "park-and-ride",
+    url: PARK_AND_RIDE_URL,
+    text: t("components.garageList.busy.parkAndRide"),
+  },
+  {
+    name: "mvg",
+    url: MVG_JOURNEY_PLANNER_URL,
+    text: t("components.garageList.busy.mvg"),
+  },
+]);
+const busyHintStore = useBusyHintStore();
+const cityCenterBusy = useCityCenterBusy();
 
 const sortedGarages = computed(() => {
   const collator = new Intl.Collator(locale.value);
@@ -216,6 +288,12 @@ function describeOccupancy(garage: Garage): {
     visible: percent,
     spoken: t("components.garageList.occupied", { percent }),
   };
+}
+
+// The button disappears with the hint, keyboard users continue at the list
+function dismissBusyHint() {
+  busyHintStore.dismissed = true;
+  root.value?.focus({ preventScroll: true });
 }
 
 // Open details are closed first

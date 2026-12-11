@@ -1,6 +1,7 @@
 import type { VueWrapper } from "@vue/test-utils";
 
 import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { Garage } from "../../src/types/Garage";
@@ -42,7 +43,7 @@ async function mountList(selectedGarage: Garage | null = null) {
   wrapper = mount(GarageList, {
     props: { selectedGarage },
     attachTo: document.body,
-    global: { plugins: [i18n, vuetify] },
+    global: { plugins: [createPinia(), i18n, vuetify] },
   });
   await flushPromises();
   return wrapper;
@@ -298,5 +299,74 @@ describe("GarageList interaction", () => {
 
     // then
     expect(wrapper?.emitted("close")).toBeUndefined();
+  });
+});
+
+describe("GarageList busy hint", () => {
+  test("suggests Park and Ride and public transport if the garages are nearly full", async () => {
+    // given
+    vi.mocked(getGarages).mockResolvedValue([
+      createGarage("P1", "Oper", {
+        freeSpaces: { value: 10, measuredAt: NOW },
+      }),
+      createGarage("P8", "Pschorr", {
+        freeSpaces: { value: 20, measuredAt: NOW },
+      }),
+    ]);
+
+    // when
+    await mountList();
+
+    // then
+    const hint = wrapper?.get("[data-test=garage-list-busy]");
+    expect(hint?.text()).toContain("Innenstadt stark ausgelastet");
+    expect(
+      hint
+        ?.findAll("a")
+        .map((link) => [link.attributes("href"), link.attributes("target")])
+    ).toEqual([
+      [
+        "https://www.mvv-muenchen.de/netz-plaene-medien/informationen-zu-bahnhoefen/parkplatzangebot-park-ride-p-r",
+        "_blank",
+      ],
+      ["https://www.mvg.de/verbindungen.html", "_blank"],
+    ]);
+  });
+
+  test("closes the hint and moves the focus to the list", async () => {
+    // given
+    vi.mocked(getGarages).mockResolvedValue([
+      createGarage("P1", "Oper", {
+        freeSpaces: { value: 10, measuredAt: NOW },
+      }),
+    ]);
+    await mountList();
+
+    // when
+    await wrapper
+      ?.get("[data-test=garage-list-busy-close-btn]")
+      .trigger("click");
+
+    // then
+    expect(wrapper?.find("[data-test=garage-list-busy]").exists()).toBe(false);
+    expect(document.activeElement).toBe(wrapper?.element);
+  });
+
+  test("does not show the hint while enough spaces are free", async () => {
+    // given
+    vi.mocked(getGarages).mockResolvedValue([
+      createGarage("P1", "Oper", {
+        freeSpaces: { value: 40, measuredAt: NOW },
+      }),
+      createGarage("P8", "Pschorr", {
+        freeSpaces: { value: 40, measuredAt: NOW },
+      }),
+    ]);
+
+    // when
+    await mountList();
+
+    // then
+    expect(wrapper?.find("[data-test=garage-list-busy]").exists()).toBe(false);
   });
 });

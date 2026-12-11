@@ -543,3 +543,59 @@ describe("index garage selection on larger screens", () => {
     );
   });
 });
+
+describe("index page busy hint", () => {
+  const BUSY_OPER: Garage = {
+    ...OPER,
+    freeSpaces: { value: 10, measuredAt: new Date() },
+  };
+
+  function busyHint() {
+    return wrapper?.find("[data-test=busy-hint-btn]");
+  }
+
+  test("opens the list with the alternatives from the hint on the map", async () => {
+    // given
+    vi.mocked(getGarages).mockResolvedValue([BUSY_OPER]);
+    await mountIndex();
+    expect(busyHint()?.attributes("aria-label")).toBe(
+      "Innenstadt stark ausgelastet, Alternativen anzeigen"
+    );
+
+    // when
+    await busyHint()?.trigger("click");
+    await flushPromises();
+
+    // then
+    expect(router.currentRoute.value.query).toEqual({ view: "list" });
+    expect(listShown()).toBe(true);
+    expect(busyHint()?.exists()).toBe(false);
+    expect(
+      document.querySelector("[data-test=garage-list-busy]")
+    ).not.toBeNull();
+  });
+
+  test("stays hidden on the map once the hint was closed in the list", async () => {
+    // given
+    vi.mocked(getGarages).mockResolvedValue([BUSY_OPER]);
+    await mountIndex("/?view=list");
+
+    // when
+    document
+      .querySelector<HTMLElement>("[data-test=garage-list-busy-close-btn]")
+      ?.click();
+    await navigation(() => toggle().trigger("click"));
+
+    // then
+    expect(listShown()).toBe(false);
+    expect(busyHint()?.exists()).toBe(false);
+  });
+
+  test("does not show the hint while enough spaces are free", async () => {
+    // when
+    await mountIndex();
+
+    // then
+    expect(busyHint()?.exists()).toBe(false);
+  });
+});
