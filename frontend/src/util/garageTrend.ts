@@ -1,0 +1,120 @@
+import type { Measurement } from "@/types/Garage";
+
+import { GARAGE_DATA_MAX_AGE_MS } from "@/util/garageStatus";
+
+export const TREND_MINUTES = 30;
+
+const MINUTE_MS = 60_000;
+// Each end of the trend is the median of five minutes, so a single outlier of the counter does not tip it
+const WINDOW_MS = 5 * MINUTE_MS;
+const MIN_VALUES_PER_WINDOW = 4;
+// Calibrated with the counts from November and December 2026: above 5 % of the capacity the direction of the last
+// 30 minutes held for the next 30 minutes in 76 to 94 % of the cases, depending on the garage. Smaller changes are
+// shown as no trend, as they turned around too often.
+const MIN_CHANGE_SHARE = 0.05;
+
+/** Loaded from the history of the free spaces and the capacity, both oldest first */
+export interface GarageHistory {
+  freeSpaces: Measurement[];
+  capacity: Measurement[];
+}
+
+export interface GarageTrend {
+  direction: "filling" | "emptying";
+  /** Change of the occupied spaces over the last 30 minutes, always positive */
+  spaces: number;
+}
+
+interface Occupied {
+  value: number;
+  capacity: number;
+  measuredAt: Date;
+}
+
+/**
+ * Whether the garage is filling up or emptying, null if the counts do not show a clear trend.
+ * Based on the occupied instead of the free spaces, as the reported capacity changes in some garages
+ * without any car entering or leaving.
+ */
+export function getGarageTrend(
+  history: GarageHistory,
+  now: Date
+): GarageTrend | null {
+  const occupied = toOccupied(history);
+  const latest = occupied.at(-1);
+  if (
+    !latest ||
+    now.getTime() - latest.measuredAt.getTime() > GARAGE_DATA_MAX_AGE_MS
+  ) {
+    return null;
+  }
+  const end = latest.measuredAt.getTime();
+  const current = medianBetween(occupied, end - WINDOW_MS, end);
+  const before = medianBetween(
+    occupied,
+    end - TREND_MINUTES * MINUTE_MS - WINDOW_MS,
+    end - TREND_MINUTES * MINUTE_MS
+  );
+  if (current === null || before === null) {
+    return null;
+  }
+  const change = current - before;
+  if (Math.abs(change) < MIN_CHANGE_SHARE * latest.capacity) {
+    return null;
+  }
+  return {
+    direction: change > 0 ? "filling" : "emptying",
+    spaces: Math.round(Math.abs(change)),
+  };
+}
+
+// Pairs every count with the capacity reported last, counts that do not fit their capacity are left out
+function toOccupied({ freeSpaces, capacity }: GarageHistory): Occupied[] {
+  const occupied: Occupied[] = [];
+  let capacityIndex = -1;
+  for (const free of freeSpaces) {
+    while (
+      capacityIndex + 1 < capacity.length &&
+      (capacity[capacityIndex + 1] as Measurement).measuredAt <= free.measuredAt
+    ) {
+      capacityIndex++;
+    }
+    const reported = capacity[capacityIndex]?.value;
+    if (
+      reported === undefined ||
+      reported <= 0 ||
+      free.value < 0 ||
+      free.value > reported
+    ) {
+      continue;
+    }
+    occupied.push({
+      value: reported - free.value,
+      capacity: reported,
+      measuredAt: free.measuredAt,
+    });
+  }
+  return occupied;
+}
+
+// Values measured after the start and up to the end
+function medianBetween(
+  occupied: Occupied[],
+  start: number,
+  end: number
+): number | null {
+  const values = occupied
+    .filter(
+      ({ measuredAt }) =>
+        measuredAt.getTime() > start && measuredAt.getTime() <= end
+    )
+    .map(({ value }) => value)
+    .sort((a, b) => a - b);
+  if (values.length < MIN_VALUES_PER_WINDOW) {
+    return null;
+  }
+  const middle = Math.floor(values.length / 2);
+  return values.length % 2
+    ? (values[middle] as number)
+    : ((values[middle - 1] as number) + (values[middle] as number)) / 2;
+}

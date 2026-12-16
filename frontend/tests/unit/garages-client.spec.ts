@@ -6,7 +6,12 @@ import type {
   LocationType,
 } from "../../src/api/frost";
 
-import { getGarages, toGarage, toGarages } from "../../src/api/garages-client";
+import {
+  getGarageHistory,
+  getGarages,
+  toGarage,
+  toGarages,
+} from "../../src/api/garages-client";
 
 function thing(overrides: Partial<FrostThing> = {}): FrostThing {
   return {
@@ -275,5 +280,91 @@ describe("getGarages", () => {
 
     // then
     await expect(request).rejects.toThrow("timed out");
+  });
+});
+
+describe("getGarageHistory", () => {
+  const SINCE = new Date("2026-10-14T11:25:00Z");
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function respondWith(value: unknown) {
+    const fetchMock = vi.fn(async () =>
+      Response.json({ value }, { status: 200 })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  test("requests the counts of one garage since the given time and keeps their order", async () => {
+    // given
+    const fetchMock = respondWith([
+      {
+        Datastreams: [
+          {
+            properties: { type: "capacity" },
+            Observations: [
+              { phenomenonTime: "2026-10-14T11:30:00Z", result: 314 },
+            ],
+          },
+          {
+            properties: { type: "freeSpaces" },
+            Observations: [
+              { phenomenonTime: "2026-10-14T11:30:00Z", result: 50 },
+              { phenomenonTime: "2026-10-14T11:31:00Z", result: 48 },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    // when
+    const history = await getGarageHistory("P3", SINCE);
+
+    // then
+    const url = new URL(
+      fetchMock.mock.calls[0]?.[0] as unknown as string,
+      "http://localhost"
+    );
+    expect(url.searchParams.get("$filter")).toBe("properties/pNumber eq 'P3'");
+    expect(url.searchParams.get("$expand")).toContain(
+      "phenomenonTime ge 2026-10-14T11:25:00.000Z"
+    );
+    expect(history).toEqual({
+      freeSpaces: [
+        { value: 50, measuredAt: new Date("2026-10-14T11:30:00Z") },
+        { value: 48, measuredAt: new Date("2026-10-14T11:31:00Z") },
+      ],
+      capacity: [{ value: 314, measuredAt: new Date("2026-10-14T11:30:00Z") }],
+    });
+  });
+
+  test.for([
+    { case: "an unknown garage", value: [] },
+    {
+      case: "a garage that exists twice",
+      value: [thing(), thing()],
+    },
+    {
+      case: "a garage without capacity datastream",
+      value: [
+        {
+          Datastreams: [
+            { properties: { type: "freeSpaces" }, Observations: [] },
+          ],
+        },
+      ],
+    },
+  ])("fails for $case", async ({ value }) => {
+    // given
+    respondWith(value);
+
+    // when
+    const request = getGarageHistory("P3", SINCE);
+
+    // then
+    await expect(request).rejects.toThrow("P3");
   });
 });

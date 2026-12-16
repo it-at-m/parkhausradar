@@ -9,6 +9,7 @@ import {
   FAULT_SCENARIOS,
 } from "../../simulator/simulation";
 import { toGarage } from "../../src/api/garages-client";
+import { getGarageTrend } from "../../src/util/garageTrend";
 
 const GARAGES = garages as SimulatedGarage[];
 
@@ -141,6 +142,60 @@ describe("createSimulation", () => {
       latest(simulation, garageWith(simulation, "full")).free?.result
     ).toBe(0);
   });
+
+  test("returns the history of a garage since the given time, oldest first", () => {
+    // given
+    const simulation = createSimulation(GARAGES, start, seededRandom(1));
+    const since = new Date(start.getTime() - 10 * 60_000);
+
+    // when
+    const [thing] = simulation.history("P3", since);
+
+    // then
+    for (const datastream of thing?.Datastreams ?? []) {
+      const times = datastream.Observations.map(
+        (o) => new Date(o.phenomenonTime)
+      );
+      expect(times).toHaveLength(11);
+      expect(times[0]).toEqual(since);
+      expect(times.at(-1)).toEqual(start);
+    }
+    expect(simulation.history("P999", since)).toEqual([]);
+  });
+
+  test.for([
+    { scenario: "full", direction: "filling" },
+    { scenario: "emptying", direction: "emptying" },
+  ])(
+    "shows the $scenario garage $direction in its history right from the start",
+    ({ scenario, direction }) => {
+      // given
+      const simulation = createSimulation(GARAGES, start, seededRandom(1));
+      const [thing] = simulation.history(
+        garageWith(simulation, scenario),
+        new Date(start.getTime() - 35 * 60_000)
+      );
+      const measurements = (type: string) =>
+        thing?.Datastreams.find(
+          (d) => d.properties.type === type
+        )?.Observations.map((o) => ({
+          value: o.result,
+          measuredAt: new Date(o.phenomenonTime),
+        })) ?? [];
+
+      // when
+      const trend = getGarageTrend(
+        {
+          freeSpaces: measurements("freeSpaces"),
+          capacity: measurements("capacity"),
+        },
+        start
+      );
+
+      // then
+      expect(trend?.direction).toBe(direction);
+    }
+  );
 
   test("shrinks the reported capacity over night", () => {
     // given

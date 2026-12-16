@@ -83,23 +83,50 @@
             rounded="lg"
           >
             <template v-if="garage.freeSpaces">
-              <p class="d-flex align-baseline ga-2">
-                <span
-                  class="free-spaces text-display-small font-weight-medium"
-                  data-test="garage-details-free-spaces"
+              <!-- Wraps on narrow screens, so the trend moves below instead of squeezing the free spaces -->
+              <div class="d-flex flex-wrap align-center gc-4 gr-2">
+                <p class="d-flex align-baseline ga-2 text-no-wrap">
+                  <span
+                    class="free-spaces text-display-small font-weight-medium"
+                    data-test="garage-details-free-spaces"
+                  >
+                    {{ garage.freeSpaces.value }}
+                  </span>
+                  <span class="text-body-large text-medium-emphasis">
+                    {{
+                      garage.capacity
+                        ? t("components.garageDetails.ofCapacityFree", {
+                            capacity: garage.capacity.value,
+                          })
+                        : t("components.garageDetails.free")
+                    }}
+                  </span>
+                </p>
+                <!-- Neutral instead of a status color, which already tells how full the garage is -->
+                <p
+                  v-if="trendText"
+                  class="ms-auto text-end text-no-wrap"
+                  data-test="garage-details-trend"
                 >
-                  {{ garage.freeSpaces.value }}
-                </span>
-                <span class="text-body-large text-medium-emphasis">
-                  {{
-                    garage.capacity
-                      ? t("components.garageDetails.ofCapacityFree", {
-                          capacity: garage.capacity.value,
-                        })
-                      : t("components.garageDetails.free")
-                  }}
-                </span>
-              </p>
+                  <span
+                    class="d-flex align-center justify-end ga-1 text-body-medium font-weight-medium"
+                    aria-hidden="true"
+                  >
+                    <v-icon
+                      :icon="trendText.icon"
+                      size="18"
+                    />
+                    {{ trendText.direction }}
+                  </span>
+                  <span
+                    class="d-block text-body-small text-medium-emphasis"
+                    aria-hidden="true"
+                  >
+                    {{ trendText.change }}
+                  </span>
+                  <span class="d-sr-only">{{ trendText.spoken }}</span>
+                </p>
+              </div>
               <v-progress-linear
                 v-if="occupancy !== null"
                 class="my-3"
@@ -220,6 +247,8 @@ import {
   mdiDirections,
   mdiMapMarker,
   mdiShareVariant,
+  mdiTrendingDown,
+  mdiTrendingUp,
   mdiWeb,
 } from "@mdi/js";
 import { useEventListener, useIntervalFn, useNow } from "@vueuse/core";
@@ -228,6 +257,7 @@ import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 
 import GarageRouteDialog from "@/components/GarageRouteDialog.vue";
+import { useGarageTrend } from "@/composables/useGarageTrend";
 import { useQueryState } from "@/composables/useQueryState";
 import {
   GARAGE_STATUS_COLORS,
@@ -236,9 +266,14 @@ import {
 } from "@/constants";
 import { useSettingsStore } from "@/stores/settings";
 import { useSnackbarStore } from "@/stores/snackbar";
-import { toPercentString, toRelativeTimeString } from "@/util/formatter";
+import {
+  toPercentString,
+  toRelativeTimeString,
+  toSignedNumberString,
+} from "@/util/formatter";
 import { getGarageLink } from "@/util/garageLink";
 import { getGarageStatus, getOccupancy } from "@/util/garageStatus";
+import { TREND_MINUTES } from "@/util/garageTrend";
 import { getRouteUrl } from "@/util/mapApps";
 import { isOverlayOpen } from "@/util/overlay";
 
@@ -276,6 +311,31 @@ const innerSurfaceColor = computed(() =>
 const colors = computed(
   () => GARAGE_STATUS_COLORS[getGarageStatus(props.garage, now.value)]
 );
+const trend = useGarageTrend(
+  () => props.garage,
+  () => now.value
+);
+const trendText = computed(() => {
+  if (!trend.value) {
+    return null;
+  }
+  const filling = trend.value.direction === "filling";
+  const { spaces } = trend.value;
+  const minutes = TREND_MINUTES;
+  return {
+    icon: filling ? mdiTrendingUp : mdiTrendingDown,
+    direction: filling
+      ? t("components.garageDetails.trend.filling")
+      : t("components.garageDetails.trend.emptying"),
+    change: t("components.garageDetails.trend.change", {
+      change: toSignedNumberString(filling ? spaces : -spaces, locale.value),
+      minutes,
+    }),
+    spoken: filling
+      ? t("components.garageDetails.trend.fillingSpoken", { spaces, minutes })
+      : t("components.garageDetails.trend.emptyingSpoken", { spaces, minutes }),
+  };
+});
 
 const settingsStore = useSettingsStore();
 const snackbarStore = useSnackbarStore();

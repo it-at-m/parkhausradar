@@ -51,7 +51,14 @@
       "route": "Route",
       "share": "Teilen",
       "linkCopied": "Link kopiert",
-      "shareError": "Der Link konnte nicht geteilt werden."
+      "shareError": "Der Link konnte nicht geteilt werden.",
+      "trend": {
+        "filling": "Füllt sich",
+        "emptying": "Leert sich",
+        "change": "{change} Autos in {minutes} Min.",
+        "fillingSpoken": "Füllt sich: {spaces} Autos mehr als vor {minutes} Minuten",
+        "emptyingSpoken": "Leert sich: {spaces} Autos weniger als vor {minutes} Minuten"
+      }
     },
     "garageList": {
       "title": "Parkhäuser",

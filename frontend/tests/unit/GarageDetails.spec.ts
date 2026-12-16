@@ -8,12 +8,18 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { VDialog, VSnackbar } from "vuetify/components";
 
 import type { Garage } from "../../src/types/Garage";
+import type { GarageHistory } from "../../src/util/garageTrend";
 
+import { getGarageHistory } from "../../src/api/garages-client";
 import GarageDetails from "../../src/components/GarageDetails.vue";
 import i18n from "../../src/plugins/i18n";
 import vuetify from "../../src/plugins/vuetify";
 import { useSettingsStore } from "../../src/stores/settings";
 import { useSnackbarStore } from "../../src/stores/snackbar";
+
+vi.mock("../../src/api/garages-client", () => ({
+  getGarageHistory: vi.fn(),
+}));
 
 const NOW = new Date("2026-10-21T12:00:00Z");
 const MINUTE = 60_000;
@@ -111,6 +117,10 @@ beforeEach(() => {
   setActivePinia(pinia);
   // jsdom has no pointer capture, the sheet uses it to keep receiving moves outside of itself
   Element.prototype.setPointerCapture = vi.fn();
+  vi.mocked(getGarageHistory).mockResolvedValue({
+    freeSpaces: [],
+    capacity: [],
+  });
 });
 
 afterEach(async () => {
@@ -237,6 +247,105 @@ describe("GarageDetails content", () => {
 
     // then
     expect(wrapper.text()).toContain("Stand: vor 5 Min.");
+  });
+});
+
+describe("GarageDetails trend", () => {
+  // One count per minute over the last 35 minutes, free gets the minutes ago
+  function history(free: (minutesAgo: number) => number): GarageHistory {
+    const result: GarageHistory = { freeSpaces: [], capacity: [] };
+    for (let minutesAgo = 35; minutesAgo >= 0; minutesAgo--) {
+      const measuredAt = new Date(NOW.getTime() - minutesAgo * MINUTE);
+      result.freeSpaces.push({ value: free(minutesAgo), measuredAt });
+      result.capacity.push({ value: 400, measuredAt });
+    }
+    return result;
+  }
+
+  test.for([
+    {
+      direction: "filling",
+      free: (minutesAgo: number) => 100 + minutesAgo,
+      visible: "Füllt sich +30 Autos in 30 Min.",
+      spoken: "Füllt sich: 30 Autos mehr als vor 30 Minuten",
+    },
+    {
+      direction: "emptying",
+      free: (minutesAgo: number) => 100 - minutesAgo,
+      visible: "Leert sich -30 Autos in 30 Min.",
+      spoken: "Leert sich: 30 Autos weniger als vor 30 Minuten",
+    },
+  ])(
+    "tells that the garage is $direction",
+    async ({ free, visible, spoken }) => {
+      // given
+      vi.mocked(getGarageHistory).mockResolvedValue(history(free));
+
+      // when
+      const wrapper = mountDetails(createGarage());
+      await flushPromises();
+
+      // then
+      const trend = wrapper.get("[data-test=garage-details-trend]");
+      const shown = [...trend.element.querySelectorAll("[aria-hidden=true]")]
+        .map((element) => element.textContent?.trim())
+        .join(" ")
+        .replace(/\s+/g, " ");
+      expect(shown).toBe(visible);
+      expect(trend.get(".d-sr-only").text()).toBe(spoken);
+      expect(getGarageHistory).toHaveBeenCalledWith(
+        "P1",
+        new Date(NOW.getTime() - 40 * MINUTE)
+      );
+    }
+  );
+
+  test("shows no trend while the garage hardly changes", async () => {
+    // given
+    vi.mocked(getGarageHistory).mockResolvedValue(history(() => 100));
+
+    // when
+    const wrapper = mountDetails(createGarage());
+    await flushPromises();
+
+    // then
+    expect(wrapper.find("[data-test=garage-details-trend]").exists()).toBe(
+      false
+    );
+  });
+
+  test("shows no trend if the history cannot be loaded", async () => {
+    // given
+    vi.mocked(getGarageHistory).mockRejectedValue(new Error("down"));
+
+    // when
+    const wrapper = mountDetails(createGarage());
+    await flushPromises();
+
+    // then
+    expect(wrapper.find("[data-test=garage-details-trend]").exists()).toBe(
+      false
+    );
+  });
+
+  test("loads the history again for a new count and for another garage", async () => {
+    // given
+    const wrapper = mountDetails(createGarage());
+    await flushPromises();
+
+    // when
+    await wrapper.setProps({
+      garage: createGarage({
+        freeSpaces: { value: 300, measuredAt: NOW },
+      }),
+    });
+    await wrapper.setProps({ garage: createGarage({ pNumber: "P8" }) });
+    await flushPromises();
+
+    // then
+    expect(
+      vi.mocked(getGarageHistory).mock.calls.map(([pNumber]) => pNumber)
+    ).toEqual(["P1", "P1", "P8"]);
   });
 });
 

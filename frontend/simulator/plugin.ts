@@ -5,7 +5,11 @@ import type { Plugin } from "vite";
 
 import type { SimulatedGarage } from "./simulation.ts";
 
-import { FROST_THINGS_PATH, garagesQuery } from "../src/api/frost.ts";
+import {
+  FROST_THINGS_PATH,
+  garageHistoryQuery,
+  garagesQuery,
+} from "../src/api/frost.ts";
 import { createSimulation } from "./simulation.ts";
 
 const TICK_MS = 60_000;
@@ -21,6 +25,25 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json");
   res.end(JSON.stringify(body));
+}
+
+// Reads the garage and the start of the history query, which is then rebuilt to compare it as a whole
+function parseHistoryQuery(
+  params: URLSearchParams
+): { pNumber: string; since: Date } | null {
+  const pNumber = /^properties\/pNumber eq '(.*)'$/.exec(
+    params.get("$filter") ?? ""
+  )?.[1];
+  const since = /phenomenonTime ge ([^;)]+)/.exec(
+    params.get("$expand") ?? ""
+  )?.[1];
+  if (pNumber === undefined || since === undefined) {
+    return null;
+  }
+  const date = new Date(since);
+  return Number.isNaN(date.getTime())
+    ? null
+    : { pNumber: pNumber.replaceAll("''", "'"), since: date };
 }
 
 /**
@@ -56,17 +79,28 @@ export function FrostSimulatorPlugin(): Plugin {
           });
           return;
         }
-        if (
-          url.pathname !== FROST_THINGS_PATH ||
-          normalized(url.searchParams) !== normalized(garagesQuery())
-        ) {
-          sendJson(res, 404, {
-            code: 404,
-            message: `The FROST simulator does not support ${url.pathname}${url.search}. Add the query to simulator/plugin.ts or use "npm run dev:stack".`,
-          });
-          return;
+        if (url.pathname === FROST_THINGS_PATH) {
+          const params = normalized(url.searchParams);
+          if (params === normalized(garagesQuery())) {
+            sendJson(res, 200, { value: simulation.things() });
+            return;
+          }
+          const history = parseHistoryQuery(url.searchParams);
+          if (
+            history &&
+            params ===
+              normalized(garageHistoryQuery(history.pNumber, history.since))
+          ) {
+            sendJson(res, 200, {
+              value: simulation.history(history.pNumber, history.since),
+            });
+            return;
+          }
         }
-        sendJson(res, 200, { value: simulation.things() });
+        sendJson(res, 404, {
+          code: 404,
+          message: `The FROST simulator does not support ${url.pathname}${url.search}. Add the query to simulator/plugin.ts or use "npm run dev:stack".`,
+        });
       });
     },
   };
