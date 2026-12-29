@@ -231,11 +231,14 @@ import type { Garage } from "@/types/Garage";
 import type { ComponentPublicInstance } from "vue";
 
 import {
+  mdiChevronDoubleDown,
+  mdiChevronDoubleUp,
   mdiClose,
   mdiDirections,
   mdiMapMarker,
   mdiShareVariant,
   mdiTrendingDown,
+  mdiTrendingNeutral,
   mdiTrendingUp,
   mdiWeb,
 } from "@mdi/js";
@@ -300,15 +303,30 @@ const trend = useGarageTrend(
 );
 const trendText = computed(() => {
   switch (trend.value) {
+    case "fillingFast":
+      return {
+        icon: mdiChevronDoubleUp,
+        label: t("components.garageDetails.trend.fillingFast"),
+      };
     case "filling":
       return {
         icon: mdiTrendingUp,
         label: t("components.garageDetails.trend.filling"),
       };
+    case "emptyingFast":
+      return {
+        icon: mdiChevronDoubleDown,
+        label: t("components.garageDetails.trend.emptyingFast"),
+      };
     case "emptying":
       return {
         icon: mdiTrendingDown,
         label: t("components.garageDetails.trend.emptying"),
+      };
+    case "steady":
+      return {
+        icon: mdiTrendingNeutral,
+        label: t("components.garageDetails.trend.steady"),
       };
     default:
       return null;

@@ -53,8 +53,11 @@
       "linkCopied": "Link kopiert",
       "shareError": "Der Link konnte nicht geteilt werden.",
       "trend": {
+        "fillingFast": "Füllt sich schnell",
         "filling": "Füllt sich",
-        "emptying": "Leert sich"
+        "emptyingFast": "Leert sich schnell",
+        "emptying": "Leert sich",
+        "steady": "Kaum Veränderung"
       }
     },
     "garageList": {

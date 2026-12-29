@@ -264,6 +264,11 @@ describe("GarageDetails trend", () => {
 
   test.for([
     {
+      direction: "filling fast",
+      free: (minutesAgo: number) => 100 + 2 * minutesAgo,
+      label: "Füllt sich schnell",
+    },
+    {
       direction: "filling",
       free: (minutesAgo: number) => 100 + minutesAgo,
       label: "Füllt sich",
@@ -272,6 +277,16 @@ describe("GarageDetails trend", () => {
       direction: "emptying",
       free: (minutesAgo: number) => 100 - minutesAgo,
       label: "Leert sich",
+    },
+    {
+      direction: "emptying fast",
+      free: (minutesAgo: number) => 100 - 2 * minutesAgo,
+      label: "Leert sich schnell",
+    },
+    {
+      direction: "steady",
+      free: () => 100,
+      label: "Kaum Veränderung",
     },
   ])("tells that the garage is $direction", async ({ free, label }) => {
     // given
@@ -286,20 +301,6 @@ describe("GarageDetails trend", () => {
     expect(getGarageHistory).toHaveBeenCalledWith(
       "P1",
       new Date(NOW.getTime() - 40 * MINUTE)
-    );
-  });
-
-  test("shows no trend while the garage hardly changes", async () => {
-    // given
-    vi.mocked(getGarageHistory).mockResolvedValue(history(() => 100));
-
-    // when
-    const wrapper = mountDetails(createGarage());
-    await flushPromises();
-
-    // then
-    expect(wrapper.find("[data-test=garage-details-trend]").exists()).toBe(
-      false
     );
   });
 

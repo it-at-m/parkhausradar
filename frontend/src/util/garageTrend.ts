@@ -9,9 +9,11 @@ const MINUTE_MS = 60_000;
 const WINDOW_MS = 5 * MINUTE_MS;
 const MIN_VALUES_PER_WINDOW = 4;
 // Calibrated with the counts from November and December 2026: above 5 % of the capacity the direction of the last
-// 30 minutes held for the next 30 minutes in 76 to 94 % of the cases, depending on the garage. Smaller changes are
-// shown as no trend, as they turned around too often.
+// 30 minutes held for the next 30 minutes in 76 to 94 % of the cases, depending on the garage. Smaller changes
+// count as steady, as they turned around too often.
 const MIN_CHANGE_SHARE = 0.05;
+// About a third of all trends in the same counts reach 10 %, which kept their direction in 90 % of the cases
+const FAST_CHANGE_SHARE = 0.1;
 
 /** Loaded from the history of the free spaces and the capacity, both oldest first */
 export interface GarageHistory {
@@ -19,7 +21,8 @@ export interface GarageHistory {
   capacity: Measurement[];
 }
 
-export type GarageTrend = "filling" | "emptying";
+export type GarageTrend =
+  "fillingFast" | "filling" | "steady" | "emptying" | "emptyingFast";
 
 interface Occupied {
   value: number;
@@ -28,7 +31,7 @@ interface Occupied {
 }
 
 /**
- * Whether the garage is filling up or emptying, null if the counts do not show a clear trend.
+ * Whether and how fast the garage is filling up or emptying, null without enough current and plausible counts to tell.
  * Based on the occupied instead of the free spaces, as the reported capacity changes in some garages
  * without any car entering or leaving.
  */
@@ -56,7 +59,10 @@ export function getGarageTrend(
   }
   const change = current - before;
   if (Math.abs(change) < MIN_CHANGE_SHARE * latest.capacity) {
-    return null;
+    return "steady";
+  }
+  if (Math.abs(change) >= FAST_CHANGE_SHARE * latest.capacity) {
+    return change > 0 ? "fillingFast" : "emptyingFast";
   }
   return change > 0 ? "filling" : "emptying";
 }

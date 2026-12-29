@@ -27,8 +27,10 @@ function history(
 
 describe("getGarageTrend", () => {
   test("recognizes a filling garage by its occupied spaces", () => {
-    // given: one car more every minute
-    const filling = history((minutesAgo) => 100 + minutesAgo);
+    // given: two cars more every three minutes
+    const filling = history((minutesAgo) =>
+      Math.round(100 + (minutesAgo * 2) / 3)
+    );
 
     // when
     const trend = getGarageTrend(filling, NOW);
@@ -38,8 +40,10 @@ describe("getGarageTrend", () => {
   });
 
   test("recognizes an emptying garage", () => {
-    // given: one car less every minute
-    const emptying = history((minutesAgo) => 100 - minutesAgo);
+    // given: two cars less every three minutes
+    const emptying = history((minutesAgo) =>
+      Math.round(100 - (minutesAgo * 2) / 3)
+    );
 
     // when
     const trend = getGarageTrend(emptying, NOW);
@@ -49,10 +53,16 @@ describe("getGarageTrend", () => {
   });
 
   test.for([
+    { change: 30, expected: "fillingFast" },
+    { change: 29, expected: "filling" },
     { change: 15, expected: "filling" },
-    { change: 14, expected: null },
+    { change: 14, expected: "steady" },
+    { change: -14, expected: "steady" },
+    { change: -15, expected: "emptying" },
+    { change: -29, expected: "emptying" },
+    { change: -30, expected: "emptyingFast" },
   ])(
-    "needs a change of 5 % of the capacity, $change of 300 spaces give $expected",
+    "judges the change by the capacity, $change of 300 spaces give $expected",
     ({ change, expected }) => {
       // given
       const free = history((minutesAgo) =>
@@ -78,7 +88,7 @@ describe("getGarageTrend", () => {
     const trend = getGarageTrend(shrinking, NOW);
 
     // then
-    expect(trend).toBeNull();
+    expect(trend).toBe("steady");
   });
 
   test("ignores a counter that drops to zero for a single minute", () => {
@@ -89,10 +99,10 @@ describe("getGarageTrend", () => {
     const trend = getGarageTrend(spike, NOW);
 
     // then
-    expect(trend).toBeNull();
+    expect(trend).toBe("steady");
   });
 
-  test("shows no trend for a frozen counter", () => {
+  test("is steady while the count does not change", () => {
     // when
     const trend = getGarageTrend(
       history(() => 212),
@@ -100,13 +110,15 @@ describe("getGarageTrend", () => {
     );
 
     // then
-    expect(trend).toBeNull();
+    expect(trend).toBe("steady");
   });
 
   test("leaves out counts above the capacity", () => {
     // given: a filling garage whose counter reports nonsense for a few minutes
     const filling = history((minutesAgo) =>
-      minutesAgo === 2 || minutesAgo === 32 ? 463 : 100 + minutesAgo
+      minutesAgo === 2 || minutesAgo === 32
+        ? 463
+        : Math.round(100 + (minutesAgo * 2) / 3)
     );
 
     // when

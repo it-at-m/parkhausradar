@@ -164,11 +164,11 @@ describe("createSimulation", () => {
   });
 
   test.for([
-    { scenario: "full", direction: "filling" },
-    { scenario: "emptying", direction: "emptying" },
+    { scenario: "full", expected: "fillingFast" },
+    { scenario: "emptying", expected: "emptyingFast" },
   ])(
-    "shows the $scenario garage $direction in its history right from the start",
-    ({ scenario, direction }) => {
+    "shows the trend $expected for the $scenario garage right from the start",
+    ({ scenario, expected }) => {
       // given
       const simulation = createSimulation(GARAGES, start, seededRandom(1));
       const [thing] = simulation.history(
@@ -193,7 +193,7 @@ describe("createSimulation", () => {
       );
 
       // then
-      expect(trend).toBe(direction);
+      expect(trend).toBe(expected);
     }
   );
 
