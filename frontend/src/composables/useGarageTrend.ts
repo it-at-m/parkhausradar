@@ -4,10 +4,7 @@ import type { GarageHistory } from "@/util/garageTrend";
 import { computed, shallowRef, watch } from "vue";
 
 import { getGarageHistory } from "@/api/garages-client";
-import { getGarageTrend, TREND_MINUTES } from "@/util/garageTrend";
-
-// The trend compares with the five minutes before half an hour ago, the rest leaves room for a delayed collector
-const HISTORY_MINUTES = TREND_MINUTES + 10;
+import { getGarageTrend, getHistoryStart } from "@/util/garageTrend";
 
 /**
  * Loads the history of the shown garage whenever it gets a new count, which follows the refresh of the garages,
@@ -25,7 +22,7 @@ export function useGarageTrend(garage: () => Garage, now: () => Date) {
     try {
       const history = await getGarageHistory(
         pNumber,
-        new Date(Date.now() - HISTORY_MINUTES * 60_000)
+        getHistoryStart(new Date())
       );
       if (request === latestRequest) {
         loaded.value = { pNumber, history };

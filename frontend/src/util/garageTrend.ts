@@ -2,7 +2,9 @@ import type { Measurement } from "@/types/Garage";
 
 import { GARAGE_DATA_MAX_AGE_MS } from "@/util/garageStatus";
 
-export const TREND_MINUTES = 30;
+const TREND_MINUTES = 30;
+// The trend compares with the five minutes before half an hour ago, the rest leaves room for a delayed collector
+const HISTORY_MINUTES = TREND_MINUTES + 10;
 
 const MINUTE_MS = 60_000;
 // Each end of the trend is the median of five minutes, so a single outlier of the counter does not tip it
@@ -23,6 +25,11 @@ export interface GarageHistory {
 
 export type GarageTrend =
   "fillingFast" | "filling" | "steady" | "emptying" | "emptyingFast";
+
+/** The time since which the counts are needed to tell the trend */
+export function getHistoryStart(now: Date): Date {
+  return new Date(now.getTime() - HISTORY_MINUTES * MINUTE_MS);
+}
 
 interface Occupied {
   value: number;

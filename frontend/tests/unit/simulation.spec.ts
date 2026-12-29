@@ -149,7 +149,7 @@ describe("createSimulation", () => {
     const since = new Date(start.getTime() - 10 * 60_000);
 
     // when
-    const [thing] = simulation.history("P3", since);
+    const [thing] = simulation.history(since, "P3");
 
     // then
     for (const datastream of thing?.Datastreams ?? []) {
@@ -160,7 +160,10 @@ describe("createSimulation", () => {
       expect(times[0]).toEqual(since);
       expect(times.at(-1)).toEqual(start);
     }
-    expect(simulation.history("P999", since)).toEqual([]);
+    expect(simulation.history(since, "P999")).toEqual([]);
+    expect(
+      simulation.history(since).map(({ properties }) => properties.pNumber)
+    ).toEqual(GARAGES.map(({ pNumber }) => pNumber));
   });
 
   test.for([
@@ -172,8 +175,8 @@ describe("createSimulation", () => {
       // given
       const simulation = createSimulation(GARAGES, start, seededRandom(1));
       const [thing] = simulation.history(
-        garageWith(simulation, scenario),
-        new Date(start.getTime() - 35 * 60_000)
+        new Date(start.getTime() - 35 * 60_000),
+        garageWith(simulation, scenario)
       );
       const measurements = (type: string) =>
         thing?.Datastreams.find(

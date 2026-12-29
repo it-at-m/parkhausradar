@@ -7,6 +7,7 @@ import type { SimulatedGarage } from "./simulation.ts";
 
 import {
   FROST_THINGS_PATH,
+  garageHistoriesQuery,
   garageHistoryQuery,
   garagesQuery,
 } from "../src/api/frost.ts";
@@ -27,23 +28,24 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-// Reads the garage and the start of the history query, which is then rebuilt to compare it as a whole
+// Reads the start and, unless it asks for all garages, the garage of a history query. The query is then rebuilt to
+// compare it as a whole.
 function parseHistoryQuery(
   params: URLSearchParams
-): { pNumber: string; since: Date } | null {
+): { pNumber: string | undefined; since: Date } | null {
   const pNumber = /^properties\/pNumber eq '(.*)'$/.exec(
     params.get("$filter") ?? ""
   )?.[1];
   const since = /phenomenonTime ge ([^;)]+)/.exec(
     params.get("$expand") ?? ""
   )?.[1];
-  if (pNumber === undefined || since === undefined) {
+  if (since === undefined) {
     return null;
   }
   const date = new Date(since);
   return Number.isNaN(date.getTime())
     ? null
-    : { pNumber: pNumber.replaceAll("''", "'"), since: date };
+    : { pNumber: pNumber?.replaceAll("''", "'"), since: date };
 }
 
 /**
@@ -89,10 +91,14 @@ export function FrostSimulatorPlugin(): Plugin {
           if (
             history &&
             params ===
-              normalized(garageHistoryQuery(history.pNumber, history.since))
+              normalized(
+                history.pNumber === undefined
+                  ? garageHistoriesQuery(history.since)
+                  : garageHistoryQuery(history.pNumber, history.since)
+              )
           ) {
             sendJson(res, 200, {
-              value: simulation.history(history.pNumber, history.since),
+              value: simulation.history(history.since, history.pNumber),
             });
             return;
           }

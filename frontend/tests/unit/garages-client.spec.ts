@@ -7,6 +7,7 @@ import type {
 } from "../../src/api/frost";
 
 import {
+  getGarageHistories,
   getGarageHistory,
   getGarages,
   toGarage,
@@ -366,5 +367,52 @@ describe("getGarageHistory", () => {
 
     // then
     await expect(request).rejects.toThrow("P3");
+  });
+});
+
+describe("getGarageHistories", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("requests the counts of all garages at once and leaves out those that do not match the model", async () => {
+    // given
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        value: [
+          thing(),
+          thing({
+            properties: { pNumber: "P8", address: null, operatorUrl: null },
+            Datastreams: [],
+          }),
+        ],
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    // when
+    const histories = await getGarageHistories(
+      new Date("2026-10-14T11:25:00Z")
+    );
+
+    // then
+    const url = new URL(
+      fetchMock.mock.calls[0]?.[0] as unknown as string,
+      "http://localhost"
+    );
+    expect(url.searchParams.has("$filter")).toBe(false);
+    expect(url.searchParams.get("$expand")).toContain(
+      "phenomenonTime ge 2026-10-14T11:25:00.000Z"
+    );
+    const measuredAt = new Date("2026-10-14T12:00:00Z");
+    expect([...histories]).toEqual([
+      [
+        "P3",
+        {
+          freeSpaces: [{ value: 42, measuredAt }],
+          capacity: [{ value: 314, measuredAt }],
+        },
+      ],
+    ]);
   });
 });

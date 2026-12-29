@@ -11,6 +11,7 @@ import type { GarageHistory } from "@/util/garageTrend";
 import { defaultResponseHandler, getConfig } from "@/api/fetch-utils";
 import {
   FROST_THINGS_PATH,
+  garageHistoriesQuery,
   garageHistoryQuery,
   garagesQuery,
 } from "@/api/frost";
@@ -55,8 +56,50 @@ export async function getGarageHistory(
       `${pNumber}: expected exactly one garage, got ${collection.value.length}`
     );
   }
+  return toHistory(pNumber, thing.Datastreams);
+}
+
+/**
+ * The counts of all garages by P-number since the given time, oldest first.
+ * Garages that do not match the model of the collector are left out.
+ */
+export async function getGarageHistories(
+  since: Date
+): Promise<Map<string, GarageHistory>> {
+  const response = await fetch(
+    `${FROST_THINGS_PATH}?${garageHistoriesQuery(since)}`,
+    {
+      ...getConfig(),
+      signal: AbortSignal.timeout(GARAGES_REQUEST_TIMEOUT_MS),
+    }
+  );
+  defaultResponseHandler(
+    response,
+    "Verlauf der Parkhäuser konnte nicht geladen werden."
+  );
+  const collection: FrostCollection<
+    Pick<FrostThing, "properties" | "Datastreams">
+  > = await response.json();
+  const histories = new Map<string, GarageHistory>();
+  for (const { properties, Datastreams } of collection.value) {
+    try {
+      histories.set(
+        properties.pNumber,
+        toHistory(properties.pNumber, Datastreams)
+      );
+    } catch (error) {
+      console.debug(error);
+    }
+  }
+  return histories;
+}
+
+function toHistory(
+  pNumber: string,
+  datastreams: FrostDatastream[]
+): GarageHistory {
   const measurements = (type: DatastreamType) =>
-    datastreamOfType(pNumber, thing.Datastreams, type).Observations.map(
+    datastreamOfType(pNumber, datastreams, type).Observations.map(
       (observation) => toMeasurement(pNumber, type, observation)
     );
   return {

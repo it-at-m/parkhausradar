@@ -45,12 +45,14 @@ const MINUTE_MS = 60_000;
 // Spaces a filling garage loses and an emptying garage gains per minute, enough for a trend in the details
 const SPACES_PER_MINUTE = 2;
 
+type FrostHistory = Pick<FrostThing, "properties" | "Datastreams">;
+
 export interface Simulation {
   readonly scenarios: Record<string, Scenario>;
   tick(now: Date): void;
   things(): FrostThing[];
-  /** Answers the history query of the details, empty for an unknown garage like FROST */
-  history(pNumber: string, since: Date): Pick<FrostThing, "Datastreams">[];
+  /** Answers the history queries for one or all garages, empty for an unknown garage like FROST */
+  history(since: Date, pNumber?: string): FrostHistory[];
 }
 
 export function assignScenarios(
@@ -176,21 +178,17 @@ export function createSimulation(
     tick(new Date(historyStart.getTime() + minute * MINUTE_MS));
   }
 
-  function history(
-    pNumber: string,
-    since: Date
-  ): Pick<FrostThing, "Datastreams">[] {
-    const state = states.get(pNumber);
-    if (!state) {
-      return [];
-    }
-    return [
-      {
+  function history(since: Date, pNumber?: string): FrostHistory[] {
+    return garages
+      .filter((garage) => pNumber === undefined || garage.pNumber === pNumber)
+      .map((garage) => ({
+        properties: thingProperties(garage),
         Datastreams: datastreams(
-          state.readings.filter(({ measuredAt }) => measuredAt >= since)
+          (states.get(garage.pNumber) as GarageState).readings.filter(
+            ({ measuredAt }) => measuredAt >= since
+          )
         ),
-      },
-    ];
+      }));
   }
 
   function datastreams(readings: Reading[]): FrostDatastream[] {
@@ -203,17 +201,21 @@ export function createSimulation(
     }));
   }
 
+  function thingProperties(garage: SimulatedGarage): FrostThing["properties"] {
+    return {
+      pNumber: garage.pNumber,
+      address: null,
+      operatorUrl: garage.operatorUrl,
+    };
+  }
+
   function things(): FrostThing[] {
     return garages.map((garage, index) => {
       const state = states.get(garage.pNumber) as GarageState;
       return {
         "@iot.id": index + 1,
         name: `${garage.pNumber} ${garage.name}`,
-        properties: {
-          pNumber: garage.pNumber,
-          address: null,
-          operatorUrl: garage.operatorUrl,
-        },
+        properties: thingProperties(garage),
         Locations: [
           {
             name: `${garage.pNumber} Parkhaus`,

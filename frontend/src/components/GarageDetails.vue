@@ -231,15 +231,10 @@ import type { Garage } from "@/types/Garage";
 import type { ComponentPublicInstance } from "vue";
 
 import {
-  mdiChevronDoubleDown,
-  mdiChevronDoubleUp,
   mdiClose,
   mdiDirections,
   mdiMapMarker,
   mdiShareVariant,
-  mdiTrendingDown,
-  mdiTrendingNeutral,
-  mdiTrendingUp,
   mdiWeb,
 } from "@mdi/js";
 import { useEventListener, useIntervalFn, useNow } from "@vueuse/core";
@@ -250,6 +245,7 @@ import { useDisplay } from "vuetify";
 import GarageRouteDialog from "@/components/GarageRouteDialog.vue";
 import { useGarageTrend } from "@/composables/useGarageTrend";
 import { useQueryState } from "@/composables/useQueryState";
+import { useTrendDescription } from "@/composables/useTrendDescription";
 import {
   GARAGE_STATUS_COLORS,
   PARKING_SYMBOL,
@@ -301,37 +297,8 @@ const trend = useGarageTrend(
   () => props.garage,
   () => now.value
 );
-const trendText = computed(() => {
-  switch (trend.value) {
-    case "fillingFast":
-      return {
-        icon: mdiChevronDoubleUp,
-        label: t("components.garageDetails.trend.fillingFast"),
-      };
-    case "filling":
-      return {
-        icon: mdiTrendingUp,
-        label: t("components.garageDetails.trend.filling"),
-      };
-    case "emptyingFast":
-      return {
-        icon: mdiChevronDoubleDown,
-        label: t("components.garageDetails.trend.emptyingFast"),
-      };
-    case "emptying":
-      return {
-        icon: mdiTrendingDown,
-        label: t("components.garageDetails.trend.emptying"),
-      };
-    case "steady":
-      return {
-        icon: mdiTrendingNeutral,
-        label: t("components.garageDetails.trend.steady"),
-      };
-    default:
-      return null;
-  }
-});
+const describeTrend = useTrendDescription();
+const trendText = computed(() => trend.value && describeTrend(trend.value));
 
 const settingsStore = useSettingsStore();
 const snackbarStore = useSnackbarStore();

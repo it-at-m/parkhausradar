@@ -1,6 +1,13 @@
 {
   "common": {
-    "opensInNewTab": "(opens in a new tab)"
+    "opensInNewTab": "(opens in a new tab)",
+    "trend": {
+      "fillingFast": "Filling up fast",
+      "filling": "Filling up",
+      "emptyingFast": "Emptying fast",
+      "emptying": "Emptying",
+      "steady": "Little change"
+    }
   },
   "components": {
     "theMap": {
@@ -51,14 +58,7 @@
       "route": "Route",
       "share": "Share",
       "linkCopied": "Link copied",
-      "shareError": "The link could not be shared.",
-      "trend": {
-        "fillingFast": "Filling up fast",
-        "filling": "Filling up",
-        "emptyingFast": "Emptying fast",
-        "emptying": "Emptying",
-        "steady": "Little change"
-      }
+      "shareError": "The link could not be shared."
     },
     "garageList": {
       "title": "Parking garages",
