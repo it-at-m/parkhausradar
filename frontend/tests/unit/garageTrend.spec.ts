@@ -34,7 +34,7 @@ describe("getGarageTrend", () => {
     const trend = getGarageTrend(filling, NOW);
 
     // then
-    expect(trend).toEqual({ direction: "filling", spaces: 30 });
+    expect(trend).toBe("filling");
   });
 
   test("recognizes an emptying garage", () => {
@@ -45,7 +45,7 @@ describe("getGarageTrend", () => {
     const trend = getGarageTrend(emptying, NOW);
 
     // then
-    expect(trend).toEqual({ direction: "emptying", spaces: 30 });
+    expect(trend).toBe("emptying");
   });
 
   test.for([
@@ -63,7 +63,7 @@ describe("getGarageTrend", () => {
       const trend = getGarageTrend(free, NOW);
 
       // then
-      expect(trend?.direction ?? null).toBe(expected);
+      expect(trend).toBe(expected);
     }
   );
 
@@ -113,7 +113,7 @@ describe("getGarageTrend", () => {
     const trend = getGarageTrend(filling, NOW);
 
     // then
-    expect(trend?.direction).toBe("filling");
+    expect(trend).toBe("filling");
   });
 
   test.for([

@@ -19,11 +19,7 @@ export interface GarageHistory {
   capacity: Measurement[];
 }
 
-export interface GarageTrend {
-  direction: "filling" | "emptying";
-  /** Change of the occupied spaces over the last 30 minutes, always positive */
-  spaces: number;
-}
+export type GarageTrend = "filling" | "emptying";
 
 interface Occupied {
   value: number;
@@ -62,10 +58,7 @@ export function getGarageTrend(
   if (Math.abs(change) < MIN_CHANGE_SHARE * latest.capacity) {
     return null;
   }
-  return {
-    direction: change > 0 ? "filling" : "emptying",
-    spaces: Math.round(Math.abs(change)),
-  };
+  return change > 0 ? "filling" : "emptying";
 }
 
 // Pairs every count with the capacity reported last, counts that do not fit their capacity are left out

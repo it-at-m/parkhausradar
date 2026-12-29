@@ -21,12 +21,6 @@ export function toPercentString(share: number, locale: string): string {
   }).format(share);
 }
 
-export function toSignedNumberString(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { signDisplay: "exceptZero" }).format(
-    value
-  );
-}
-
 /**
  * Describes how long ago a date was, e.g. "vor 2 Min." in German.
  * Dates in the future count as now, they are caused by clocks that differ slightly.

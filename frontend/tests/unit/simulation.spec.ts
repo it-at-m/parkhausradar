@@ -193,7 +193,7 @@ describe("createSimulation", () => {
       );
 
       // then
-      expect(trend?.direction).toBe(direction);
+      expect(trend).toBe(direction);
     }
   );
 

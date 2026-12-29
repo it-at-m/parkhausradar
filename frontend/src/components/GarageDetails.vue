@@ -105,26 +105,14 @@
                 <!-- Neutral instead of a status color, which already tells how full the garage is -->
                 <p
                   v-if="trendText"
-                  class="ms-auto text-end text-no-wrap"
+                  class="d-flex align-center ga-1 ms-auto text-body-medium font-weight-medium text-no-wrap"
                   data-test="garage-details-trend"
                 >
-                  <span
-                    class="d-flex align-center justify-end ga-1 text-body-medium font-weight-medium"
-                    aria-hidden="true"
-                  >
-                    <v-icon
-                      :icon="trendText.icon"
-                      size="18"
-                    />
-                    {{ trendText.direction }}
-                  </span>
-                  <span
-                    class="d-block text-body-small text-medium-emphasis"
-                    aria-hidden="true"
-                  >
-                    {{ trendText.change }}
-                  </span>
-                  <span class="d-sr-only">{{ trendText.spoken }}</span>
+                  <v-icon
+                    :icon="trendText.icon"
+                    size="18"
+                  />
+                  {{ trendText.label }}
                 </p>
               </div>
               <v-progress-linear
@@ -266,14 +254,9 @@ import {
 } from "@/constants";
 import { useSettingsStore } from "@/stores/settings";
 import { useSnackbarStore } from "@/stores/snackbar";
-import {
-  toPercentString,
-  toRelativeTimeString,
-  toSignedNumberString,
-} from "@/util/formatter";
+import { toPercentString, toRelativeTimeString } from "@/util/formatter";
 import { getGarageLink } from "@/util/garageLink";
 import { getGarageStatus, getOccupancy } from "@/util/garageStatus";
-import { TREND_MINUTES } from "@/util/garageTrend";
 import { getRouteUrl } from "@/util/mapApps";
 import { isOverlayOpen } from "@/util/overlay";
 
@@ -316,25 +299,20 @@ const trend = useGarageTrend(
   () => now.value
 );
 const trendText = computed(() => {
-  if (!trend.value) {
-    return null;
+  switch (trend.value) {
+    case "filling":
+      return {
+        icon: mdiTrendingUp,
+        label: t("components.garageDetails.trend.filling"),
+      };
+    case "emptying":
+      return {
+        icon: mdiTrendingDown,
+        label: t("components.garageDetails.trend.emptying"),
+      };
+    default:
+      return null;
   }
-  const filling = trend.value.direction === "filling";
-  const { spaces } = trend.value;
-  const minutes = TREND_MINUTES;
-  return {
-    icon: filling ? mdiTrendingUp : mdiTrendingDown,
-    direction: filling
-      ? t("components.garageDetails.trend.filling")
-      : t("components.garageDetails.trend.emptying"),
-    change: t("components.garageDetails.trend.change", {
-      change: toSignedNumberString(filling ? spaces : -spaces, locale.value),
-      minutes,
-    }),
-    spoken: filling
-      ? t("components.garageDetails.trend.fillingSpoken", { spaces, minutes })
-      : t("components.garageDetails.trend.emptyingSpoken", { spaces, minutes }),
-  };
 });
 
 const settingsStore = useSettingsStore();

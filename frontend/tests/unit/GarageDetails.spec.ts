@@ -266,39 +266,28 @@ describe("GarageDetails trend", () => {
     {
       direction: "filling",
       free: (minutesAgo: number) => 100 + minutesAgo,
-      visible: "Füllt sich +30 Autos in 30 Min.",
-      spoken: "Füllt sich: 30 Autos mehr als vor 30 Minuten",
+      label: "Füllt sich",
     },
     {
       direction: "emptying",
       free: (minutesAgo: number) => 100 - minutesAgo,
-      visible: "Leert sich -30 Autos in 30 Min.",
-      spoken: "Leert sich: 30 Autos weniger als vor 30 Minuten",
+      label: "Leert sich",
     },
-  ])(
-    "tells that the garage is $direction",
-    async ({ free, visible, spoken }) => {
-      // given
-      vi.mocked(getGarageHistory).mockResolvedValue(history(free));
+  ])("tells that the garage is $direction", async ({ free, label }) => {
+    // given
+    vi.mocked(getGarageHistory).mockResolvedValue(history(free));
 
-      // when
-      const wrapper = mountDetails(createGarage());
-      await flushPromises();
+    // when
+    const wrapper = mountDetails(createGarage());
+    await flushPromises();
 
-      // then
-      const trend = wrapper.get("[data-test=garage-details-trend]");
-      const shown = [...trend.element.querySelectorAll("[aria-hidden=true]")]
-        .map((element) => element.textContent?.trim())
-        .join(" ")
-        .replace(/\s+/g, " ");
-      expect(shown).toBe(visible);
-      expect(trend.get(".d-sr-only").text()).toBe(spoken);
-      expect(getGarageHistory).toHaveBeenCalledWith(
-        "P1",
-        new Date(NOW.getTime() - 40 * MINUTE)
-      );
-    }
-  );
+    // then
+    expect(wrapper.get("[data-test=garage-details-trend]").text()).toBe(label);
+    expect(getGarageHistory).toHaveBeenCalledWith(
+      "P1",
+      new Date(NOW.getTime() - 40 * MINUTE)
+    );
+  });
 
   test("shows no trend while the garage hardly changes", async () => {
     // given

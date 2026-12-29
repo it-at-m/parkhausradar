@@ -54,10 +54,7 @@
       "shareError": "The link could not be shared.",
       "trend": {
         "filling": "Filling up",
-        "emptying": "Emptying",
-        "change": "{change} cars in {minutes} min",
-        "fillingSpoken": "Filling up: {spaces} more cars than {minutes} minutes ago",
-        "emptyingSpoken": "Emptying: {spaces} fewer cars than {minutes} minutes ago"
+        "emptying": "Emptying"
       }
     },
     "garageList": {
