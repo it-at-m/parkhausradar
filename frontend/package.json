@@ -2,7 +2,8 @@
   "_comment": "TEMPORARY TRANSITIVE DEPENDENCY OVERRIDES FOR SECURITY FIXES",
   "overrides": {
     "glob": "^14.0.8",
-    "minimatch@>=9": "^11.0.1"
+    "minimatch@>=9": "^11.0.1",
+    "parse5": "^8.1.1"
   },
   "name": "parkhausradar-frontend",
   "version": "1.0.2",
