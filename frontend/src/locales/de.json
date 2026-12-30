@@ -1,6 +1,13 @@
 {
   "common": {
-    "opensInNewTab": "(öffnet in neuem Tab)"
+    "opensInNewTab": "(öffnet in neuem Tab)",
+    "trend": {
+      "fillingFast": "Füllt sich schnell",
+      "filling": "Füllt sich",
+      "emptyingFast": "Leert sich schnell",
+      "emptying": "Leert sich",
+      "steady": "Kaum Veränderung"
+    }
   },
   "components": {
     "theMap": {

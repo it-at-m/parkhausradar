@@ -52,3 +52,35 @@ export function garagesQuery(): URLSearchParams {
     ].join(","),
   });
 }
+
+// Above the one observation per minute the collector writes, even if it catches up after an outage
+const HISTORY_MAX_OBSERVATIONS = 200;
+
+function historyExpand(since: Date): string {
+  return `Datastreams($select=properties;$expand=Observations($filter=phenomenonTime ge ${since.toISOString()};$orderby=phenomenonTime asc;$top=${HISTORY_MAX_OBSERVATIONS};$select=phenomenonTime,result))`;
+}
+
+/**
+ * The observations of both datastreams of one garage since the given time, oldest first
+ */
+export function garageHistoryQuery(
+  pNumber: string,
+  since: Date
+): URLSearchParams {
+  return new URLSearchParams({
+    $filter: `properties/pNumber eq '${pNumber.replaceAll("'", "''")}'`,
+    $select: "properties",
+    $expand: historyExpand(since),
+  });
+}
+
+/**
+ * The same observations of all garages. Only requested while the list is shown, so the query for the map stays small.
+ */
+export function garageHistoriesQuery(since: Date): URLSearchParams {
+  return new URLSearchParams({
+    $select: "properties",
+    $top: "1000",
+    $expand: historyExpand(since),
+  });
+}

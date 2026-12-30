@@ -12,26 +12,47 @@ export interface SimulatedGarage {
 }
 
 export type Scenario =
-  "normal" | "frozen" | "freeAboveCapacity" | "changingCapacity" | "full";
+  | "normal"
+  | "frozen"
+  | "freeAboveCapacity"
+  | "changingCapacity"
+  | "full"
+  | "emptying";
 
 export const FAULT_SCENARIOS: Scenario[] = [
   "frozen",
   "freeAboveCapacity",
   "changingCapacity",
   "full",
+  "emptying",
 ];
 
-interface GarageState {
-  scenario: Scenario;
+interface Reading {
   free: number;
   capacity: number;
   measuredAt: Date;
 }
 
+interface GarageState {
+  scenario: Scenario;
+  /** Oldest first, the last one is the latest */
+  readings: Reading[];
+}
+
+// Long enough for the trend in the details, which compares with the counts of half an hour ago
+const HISTORY_MINUTES = 40;
+const MINUTE_MS = 60_000;
+// Spaces a filling garage loses and an emptying garage gains per minute, enough for a trend in the details
+const SPACES_PER_MINUTE = 2;
+
+type FrostHistory = Pick<FrostThing, "properties" | "Datastreams">;
+
 export interface Simulation {
   readonly scenarios: Record<string, Scenario>;
   tick(now: Date): void;
   things(): FrostThing[];
+  /** Answers the history queries for one or all garages, empty for an unknown garage like FROST */
+  history(since: Date, pNumber?: string): FrostHistory[];
 }
 
 export function assignScenarios(
@@ -70,6 +91,10 @@ function reportedCapacity(
   return hour >= 20 || hour < 7 ? Math.round(capacity * 0.6) : capacity;
 }
 
+function latestReading(state: GarageState): Reading {
+  return state.readings.at(-1) as Reading;
+}
+
 function nextFree(
   state: GarageState,
   capacity: number,
@@ -79,14 +104,17 @@ function nextFree(
   const typical = Math.round(
     capacity * (1 - occupancyAt(now)) + (random() - 0.5) * 6
   );
+  const { free } = latestReading(state);
   switch (state.scenario) {
     case "normal":
     case "changingCapacity":
       return Math.min(Math.max(typical, 0), capacity);
     case "full":
-      return Math.max(state.free - 2, 0);
+      return Math.max(free - SPACES_PER_MINUTE, 0);
+    case "emptying":
+      return Math.min(free + SPACES_PER_MINUTE, capacity);
     case "frozen":
-      return state.free;
+      return free;
     case "freeAboveCapacity":
       return capacity * 2 + 143;
   }
@@ -98,14 +126,26 @@ export function createSimulation(
   random: () => number = Math.random
 ): Simulation {
   const scenarios = assignScenarios(garages, random);
+  // Starts in the past, so the details show a trend right away
+  const historyStart = new Date(start.getTime() - HISTORY_MINUTES * MINUTE_MS);
   const states = new Map<string, GarageState>(
     garages.map((garage) => {
       const scenario = scenarios[garage.pNumber] as Scenario;
-      const capacity = reportedCapacity(scenario, garage.capacity, start);
+      const capacity = reportedCapacity(
+        scenario,
+        garage.capacity,
+        historyStart
+      );
+      const typicalFree = Math.round(
+        capacity * (1 - occupancyAt(historyStart))
+      );
       const initialFree = {
-        normal: Math.round(capacity * (1 - occupancyAt(start))),
-        changingCapacity: Math.round(capacity * (1 - occupancyAt(start))),
-        full: Math.min(20, capacity),
+        normal: typicalFree,
+        changingCapacity: typicalFree,
+        // Still 20 spaces at the start, which it then fills up
+        full: Math.min(20 + SPACES_PER_MINUTE * HISTORY_MINUTES, capacity),
+        // Nearly full when the history starts, so it keeps emptying for a while after the start
+        emptying: Math.min(10, capacity),
         frozen: Math.round(capacity * 0.4),
         freeAboveCapacity: capacity * 2 + 143,
       }[scenario];
@@ -113,9 +153,7 @@ export function createSimulation(
         garage.pNumber,
         {
           scenario,
-          free: initialFree,
-          capacity,
-          measuredAt: start,
+          readings: [{ free: initialFree, capacity, measuredAt: historyStart }],
         },
       ];
     })
@@ -126,22 +164,48 @@ export function createSimulation(
       const state = states.get(garage.pNumber) as GarageState;
       const capacity = reportedCapacity(state.scenario, garage.capacity, now);
       const free = nextFree(state, capacity, now, random);
-      Object.assign(state, { free, capacity, measuredAt: now });
+      const oldest = now.getTime() - HISTORY_MINUTES * MINUTE_MS;
+      state.readings = [
+        ...state.readings.filter(
+          ({ measuredAt }) => measuredAt.getTime() >= oldest
+        ),
+        { free, capacity, measuredAt: now },
+      ];
     }
   }
 
-  function datastream(
-    type: FrostDatastream["properties"]["type"],
-    state: GarageState
-  ): FrostDatastream {
-    return {
+  for (let minute = 1; minute <= HISTORY_MINUTES; minute++) {
+    tick(new Date(historyStart.getTime() + minute * MINUTE_MS));
+  }
+
+  function history(since: Date, pNumber?: string): FrostHistory[] {
+    return garages
+      .filter((garage) => pNumber === undefined || garage.pNumber === pNumber)
+      .map((garage) => ({
+        properties: thingProperties(garage),
+        Datastreams: datastreams(
+          (states.get(garage.pNumber) as GarageState).readings.filter(
+            ({ measuredAt }) => measuredAt >= since
+          )
+        ),
+      }));
+  }
+
+  function datastreams(readings: Reading[]): FrostDatastream[] {
+    return (["freeSpaces", "capacity"] as const).map((type) => ({
       properties: { type },
-      Observations: [
-        {
-          phenomenonTime: state.measuredAt.toISOString(),
-          result: type === "freeSpaces" ? state.free : state.capacity,
-        },
-      ],
+      Observations: readings.map((reading) => ({
+        phenomenonTime: reading.measuredAt.toISOString(),
+        result: type === "freeSpaces" ? reading.free : reading.capacity,
+      })),
+    }));
+  }
+
+  function thingProperties(garage: SimulatedGarage): FrostThing["properties"] {
+    return {
+      pNumber: garage.pNumber,
+      address: null,
+      operatorUrl: garage.operatorUrl,
     };
   }
 
@@ -151,11 +215,7 @@ export function createSimulation(
       return {
         "@iot.id": index + 1,
         name: `${garage.pNumber} ${garage.name}`,
-        properties: {
-          pNumber: garage.pNumber,
-          address: null,
-          operatorUrl: garage.operatorUrl,
-        },
+        properties: thingProperties(garage),
         Locations: [
           {
             name: `${garage.pNumber} Parkhaus`,
@@ -168,13 +228,10 @@ export function createSimulation(
             properties: { type: "entrance" as const },
           })),
         ],
-        Datastreams: [
-          datastream("freeSpaces", state),
-          datastream("capacity", state),
-        ],
+        Datastreams: datastreams([latestReading(state)]),
       };
     });
   }
 
-  return { scenarios, tick, things };
+  return { scenarios, tick, things, history };
 }

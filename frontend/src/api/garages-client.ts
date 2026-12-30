@@ -2,12 +2,19 @@ import type {
   DatastreamType,
   FrostCollection,
   FrostDatastream,
+  FrostObservation,
   FrostThing,
 } from "@/api/frost";
 import type { Garage, Measurement } from "@/types/Garage";
+import type { GarageHistory } from "@/util/garageTrend";
 
 import { defaultResponseHandler, getConfig } from "@/api/fetch-utils";
-import { FROST_THINGS_PATH, garagesQuery } from "@/api/frost";
+import {
+  FROST_THINGS_PATH,
+  garageHistoriesQuery,
+  garageHistoryQuery,
+  garagesQuery,
+} from "@/api/frost";
 
 // Requests on unstable connections can stall indefinitely, which would hold back every later refresh
 const GARAGES_REQUEST_TIMEOUT_MS = 20_000;
@@ -20,6 +27,85 @@ export async function getGarages(): Promise<Garage[]> {
   defaultResponseHandler(response, "Parkhäuser konnten nicht geladen werden.");
   const collection: FrostCollection<FrostThing> = await response.json();
   return toGarages(collection.value);
+}
+
+/**
+ * The counts of one garage since the given time, oldest first. Fails if the garage does not exist exactly once or
+ * its datastreams do not match the model of the collector.
+ */
+export async function getGarageHistory(
+  pNumber: string,
+  since: Date
+): Promise<GarageHistory> {
+  const response = await fetch(
+    `${FROST_THINGS_PATH}?${garageHistoryQuery(pNumber, since)}`,
+    {
+      ...getConfig(),
+      signal: AbortSignal.timeout(GARAGES_REQUEST_TIMEOUT_MS),
+    }
+  );
+  defaultResponseHandler(
+    response,
+    "Verlauf des Parkhauses konnte nicht geladen werden."
+  );
+  const collection: FrostCollection<Pick<FrostThing, "Datastreams">> =
+    await response.json();
+  const [thing] = collection.value;
+  if (!thing || collection.value.length !== 1) {
+    throw new Error(
+      `${pNumber}: expected exactly one garage, got ${collection.value.length}`
+    );
+  }
+  return toHistory(pNumber, thing.Datastreams);
+}
+
+/**
+ * The counts of all garages by P-number since the given time, oldest first.
+ * Garages that do not match the model of the collector are left out.
+ */
+export async function getGarageHistories(
+  since: Date
+): Promise<Map<string, GarageHistory>> {
+  const response = await fetch(
+    `${FROST_THINGS_PATH}?${garageHistoriesQuery(since)}`,
+    {
+      ...getConfig(),
+      signal: AbortSignal.timeout(GARAGES_REQUEST_TIMEOUT_MS),
+    }
+  );
+  defaultResponseHandler(
+    response,
+    "Verlauf der Parkhäuser konnte nicht geladen werden."
+  );
+  const collection: FrostCollection<
+    Pick<FrostThing, "properties" | "Datastreams">
+  > = await response.json();
+  const histories = new Map<string, GarageHistory>();
+  for (const { properties, Datastreams } of collection.value) {
+    try {
+      histories.set(
+        properties.pNumber,
+        toHistory(properties.pNumber, Datastreams)
+      );
+    } catch (error) {
+      console.debug(error);
+    }
+  }
+  return histories;
+}
+
+function toHistory(
+  pNumber: string,
+  datastreams: FrostDatastream[]
+): GarageHistory {
+  const measurements = (type: DatastreamType) =>
+    datastreamOfType(pNumber, datastreams, type).Observations.map(
+      (observation) => toMeasurement(pNumber, type, observation)
+    );
+  return {
+    freeSpaces: measurements("freeSpaces"),
+    capacity: measurements("capacity"),
+  };
 }
 
 export function toGarages(things: FrostThing[]): Garage[] {
@@ -115,6 +201,19 @@ function latestMeasurement(
   datastreams: FrostDatastream[],
   type: DatastreamType
 ): Measurement | null {
+  const [observation] = datastreamOfType(
+    pNumber,
+    datastreams,
+    type
+  ).Observations;
+  return observation ? toMeasurement(pNumber, type, observation) : null;
+}
+
+function datastreamOfType(
+  pNumber: string,
+  datastreams: FrostDatastream[],
+  type: DatastreamType
+): FrostDatastream {
   const matching = datastreams.filter((d) => d.properties.type === type);
   const [datastream] = matching;
   if (!datastream || matching.length !== 1) {
@@ -122,10 +221,14 @@ function latestMeasurement(
       `${pNumber}: expected exactly one ${type} datastream, got ${matching.length}`
     );
   }
-  const [observation] = datastream.Observations;
-  if (!observation) {
-    return null;
-  }
+  return datastream;
+}
+
+function toMeasurement(
+  pNumber: string,
+  type: DatastreamType,
+  observation: FrostObservation
+): Measurement {
   const measuredAt = new Date(observation.phenomenonTime);
   if (Number.isNaN(measuredAt.getTime())) {
     throw new Error(

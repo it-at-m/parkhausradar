@@ -160,9 +160,16 @@
               </template>
               <template #append>
                 <span
-                  class="occupancy ms-3 text-body-medium text-medium-emphasis text-no-wrap"
+                  class="occupancy d-flex align-center justify-end ga-1 ms-3 text-body-medium text-medium-emphasis text-no-wrap"
                 >
+                  <v-icon
+                    v-if="getTrend(garage)"
+                    data-test="garage-list-trend"
+                    :icon="getTrend(garage)?.icon"
+                    size="18"
+                  />
                   <span
+                    class="occupancy-value text-end"
                     data-test="garage-list-occupancy"
                     aria-hidden="true"
                     >{{ describeOccupancy(garage).visible }}</span
@@ -200,6 +207,7 @@
 </template>
 
 <script setup lang="ts">
+import type { TrendDescription } from "@/composables/useTrendDescription";
 import type { Garage } from "@/types/Garage";
 
 import { mdiArrowLeft, mdiClose, mdiOpenInNew } from "@mdi/js";
@@ -211,6 +219,8 @@ import { useDisplay } from "vuetify";
 import AppNameButton from "@/components/AppNameButton.vue";
 import { useCityCenterBusy } from "@/composables/useCityCenterBusy";
 import { useGarages } from "@/composables/useGarages";
+import { useGarageTrends } from "@/composables/useGarageTrends";
+import { useTrendDescription } from "@/composables/useTrendDescription";
 import { GARAGE_STATUS_COLORS, UNKNOWN_FREE_SPACES } from "@/constants";
 import { useBusyHintStore } from "@/stores/busyHint";
 import { toPercentString } from "@/util/formatter";
@@ -241,6 +251,11 @@ const { garages, error, loaded } = useGarages();
 const now = useNow({
   scheduler: (callback) => useIntervalFn(callback, 30_000),
 });
+const trends = useGarageTrends(
+  () => garages.value,
+  () => now.value
+);
+const describeTrend = useTrendDescription();
 const root = useTemplateRef("root");
 const busyLinks = computed(() => [
   {
@@ -266,6 +281,19 @@ function getStatusColors(garage: Garage) {
   return GARAGE_STATUS_COLORS[getGarageStatus(garage, now.value)];
 }
 
+// Garages that hardly change get no trend, so the others stand out
+function getTrend(garage: Garage): TrendDescription | null {
+  const trend = trends.value.get(garage.pNumber);
+  if (
+    !trend ||
+    trend === "steady" ||
+    getGarageStatus(garage, now.value) === "unknown"
+  ) {
+    return null;
+  }
+  return describeTrend(trend);
+}
+
 function describeOccupancy(garage: Garage): {
   visible: string;
   spoken: string;
@@ -284,9 +312,11 @@ function describeOccupancy(garage: Garage): {
     return { visible: "", spoken: "" };
   }
   const percent = toPercentString(occupancy, locale.value);
+  const occupied = t("components.garageList.occupied", { percent });
+  const trend = getTrend(garage);
   return {
     visible: percent,
-    spoken: t("components.garageList.occupied", { percent }),
+    spoken: trend ? `${occupied}, ${trend.label}` : occupied,
   };
 }
 
@@ -357,5 +387,10 @@ onMounted(() => root.value?.focus({ preventScroll: true }));
 .occupancy {
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
+}
+
+/* Wide enough for two digits, so the trends of most garages line up */
+.occupancy-value {
+  min-width: 4ch;
 }
 </style>

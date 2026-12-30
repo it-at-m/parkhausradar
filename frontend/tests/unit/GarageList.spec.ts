@@ -5,13 +5,17 @@ import { createPinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { Garage } from "../../src/types/Garage";
+import type { GarageHistory } from "../../src/util/garageTrend";
 
-import { getGarages } from "../../src/api/garages-client";
+import { getGarageHistories, getGarages } from "../../src/api/garages-client";
 import GarageList from "../../src/components/GarageList.vue";
 import i18n from "../../src/plugins/i18n";
 import vuetify from "../../src/plugins/vuetify";
 
-vi.mock("../../src/api/garages-client", () => ({ getGarages: vi.fn() }));
+vi.mock("../../src/api/garages-client", () => ({
+  getGarages: vi.fn(),
+  getGarageHistories: vi.fn(),
+}));
 
 const NOW = new Date("2026-10-26T12:00:00Z");
 const MINUTE = 60_000;
@@ -60,6 +64,7 @@ beforeEach(() => {
     toFake: ["setInterval", "clearInterval", "Date"],
   });
   i18n.global.locale.value = "de";
+  vi.mocked(getGarageHistories).mockResolvedValue(new Map());
 });
 
 afterEach(() => {
@@ -67,6 +72,7 @@ afterEach(() => {
   wrapper = undefined;
   vi.useRealTimers();
   vi.mocked(getGarages).mockReset();
+  vi.mocked(getGarageHistories).mockReset();
   document.body.innerHTML = "";
 });
 
@@ -230,6 +236,119 @@ describe("GarageList content", () => {
     expect(wrapper?.find("[data-test=garage-list-loading]").exists()).toBe(
       false
     );
+  });
+});
+
+describe("GarageList trend", () => {
+  // One count per minute over the last 35 minutes, the garage gets the given number of cars more every minute
+  function history(carsPerMinute: number): GarageHistory {
+    const result: GarageHistory = { freeSpaces: [], capacity: [] };
+    for (let minutesAgo = 35; minutesAgo >= 0; minutesAgo--) {
+      const measuredAt = new Date(NOW.getTime() - minutesAgo * MINUTE);
+      result.freeSpaces.push({
+        value: 200 + carsPerMinute * minutesAgo,
+        measuredAt,
+      });
+      result.capacity.push({ value: 400, measuredAt });
+    }
+    return result;
+  }
+
+  function spokenOccupancies() {
+    return items().map((item) =>
+      item.get(".occupancy .d-sr-only").text().replace(/\s/g, " ")
+    );
+  }
+
+  test("shows the trend of the garages that change", async () => {
+    // given
+    vi.mocked(getGarages).mockResolvedValue([
+      createGarage("P1", "A"),
+      createGarage("P2", "B"),
+      createGarage("P3", "C"),
+      createGarage("P4", "D"),
+      createGarage("P5", "E"),
+      createGarage("P6", "F"),
+    ]);
+    vi.mocked(getGarageHistories).mockResolvedValue(
+      new Map([
+        ["P1", history(2)],
+        ["P2", history(1)],
+        ["P3", history(0)],
+        ["P4", history(-1)],
+        ["P5", history(-2)],
+      ])
+    );
+
+    // when
+    await mountList();
+
+    // then
+    expect(spokenOccupancies()).toEqual([
+      "22 % belegt, Füllt sich schnell",
+      "22 % belegt, Füllt sich",
+      "22 % belegt",
+      "22 % belegt, Leert sich",
+      "22 % belegt, Leert sich schnell",
+      "22 % belegt",
+    ]);
+    expect(
+      items().map((item) => item.find("[data-test=garage-list-trend]").exists())
+    ).toEqual([true, true, false, true, true, false]);
+    expect(getGarageHistories).toHaveBeenCalledExactlyOnceWith(
+      new Date(NOW.getTime() - 50 * MINUTE)
+    );
+  });
+
+  test("shows no trend for a garage with implausible counts", async () => {
+    // given
+    vi.mocked(getGarages).mockResolvedValue([
+      createGarage("P1", "Oper", {
+        freeSpaces: { value: 843, measuredAt: NOW },
+      }),
+    ]);
+    vi.mocked(getGarageHistories).mockResolvedValue(
+      new Map([["P1", history(2)]])
+    );
+
+    // when
+    await mountList();
+
+    // then
+    expect(wrapper?.find("[data-test=garage-list-trend]").exists()).toBe(false);
+  });
+
+  test("keeps the list if the histories cannot be loaded", async () => {
+    // given
+    vi.mocked(getGarages).mockResolvedValue([createGarage("P1", "Oper")]);
+    vi.mocked(getGarageHistories).mockRejectedValue(new Error("down"));
+
+    // when
+    await mountList();
+
+    // then
+    expect(spokenOccupancies()).toEqual(["22 % belegt"]);
+  });
+
+  test("loads the histories again with every refresh while the list is shown", async () => {
+    // given
+    vi.mocked(getGarages).mockImplementation(async () => [
+      createGarage("P1", "Oper"),
+    ]);
+    await mountList();
+
+    // when
+    vi.advanceTimersByTime(MINUTE);
+    await flushPromises();
+    const whileShown = vi.mocked(getGarageHistories).mock.calls.length;
+    wrapper?.unmount();
+    wrapper = undefined;
+    vi.advanceTimersByTime(MINUTE);
+    await flushPromises();
+
+    // then
+    expect(whileShown).toBe(2);
+    expect(getGarageHistories).toHaveBeenCalledTimes(2);
   });
 });
 

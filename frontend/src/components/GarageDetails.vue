@@ -83,23 +83,38 @@
             rounded="lg"
           >
             <template v-if="garage.freeSpaces">
-              <p class="d-flex align-baseline ga-2">
-                <span
-                  class="free-spaces text-display-small font-weight-medium"
-                  data-test="garage-details-free-spaces"
+              <!-- Wraps on narrow screens, so the trend moves below instead of squeezing the free spaces -->
+              <div class="d-flex flex-wrap align-center gc-4 gr-2">
+                <p class="d-flex align-baseline ga-2 text-no-wrap">
+                  <span
+                    class="free-spaces text-display-small font-weight-medium"
+                    data-test="garage-details-free-spaces"
+                  >
+                    {{ garage.freeSpaces.value }}
+                  </span>
+                  <span class="text-body-large text-medium-emphasis">
+                    {{
+                      garage.capacity
+                        ? t("components.garageDetails.ofCapacityFree", {
+                            capacity: garage.capacity.value,
+                          })
+                        : t("components.garageDetails.free")
+                    }}
+                  </span>
+                </p>
+                <!-- Neutral instead of a status color, which already tells how full the garage is -->
+                <p
+                  v-if="trendText"
+                  class="d-flex align-center ga-1 ms-auto text-body-medium font-weight-medium text-no-wrap"
+                  data-test="garage-details-trend"
                 >
-                  {{ garage.freeSpaces.value }}
-                </span>
-                <span class="text-body-large text-medium-emphasis">
-                  {{
-                    garage.capacity
-                      ? t("components.garageDetails.ofCapacityFree", {
-                          capacity: garage.capacity.value,
-                        })
-                      : t("components.garageDetails.free")
-                  }}
-                </span>
-              </p>
+                  <v-icon
+                    :icon="trendText.icon"
+                    size="18"
+                  />
+                  {{ trendText.label }}
+                </p>
+              </div>
               <v-progress-linear
                 v-if="occupancy !== null"
                 class="my-3"
@@ -228,7 +243,9 @@ import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 
 import GarageRouteDialog from "@/components/GarageRouteDialog.vue";
+import { useGarageTrend } from "@/composables/useGarageTrend";
 import { useQueryState } from "@/composables/useQueryState";
+import { useTrendDescription } from "@/composables/useTrendDescription";
 import {
   GARAGE_STATUS_COLORS,
   PARKING_SYMBOL,
@@ -273,8 +290,16 @@ const occupancy = computed(() => getOccupancy(props.garage));
 const innerSurfaceColor = computed(() =>
   xs.value ? "surface" : "surface-light"
 );
-const colors = computed(
-  () => GARAGE_STATUS_COLORS[getGarageStatus(props.garage, now.value)]
+const status = computed(() => getGarageStatus(props.garage, now.value));
+const colors = computed(() => GARAGE_STATUS_COLORS[status.value]);
+const trend = useGarageTrend(
+  () => props.garage,
+  () => now.value
+);
+const describeTrend = useTrendDescription();
+// Counts that are outdated or implausible by now say nothing about the trend, even if the earlier ones do
+const trendText = computed(() =>
+  trend.value && status.value !== "unknown" ? describeTrend(trend.value) : null
 );
 
 const settingsStore = useSettingsStore();

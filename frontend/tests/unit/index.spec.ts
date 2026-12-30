@@ -22,7 +22,11 @@ import i18n from "../../src/plugins/i18n";
 import vuetify from "../../src/plugins/vuetify";
 import IndexRoute from "../../src/routes/index.vue";
 
-vi.mock("../../src/api/garages-client", () => ({ getGarages: vi.fn() }));
+vi.mock("../../src/api/garages-client", () => ({
+  getGarages: vi.fn(),
+  getGarageHistories: vi.fn(async () => new Map()),
+  getGarageHistory: vi.fn(async () => ({ freeSpaces: [], capacity: [] })),
+}));
 
 const focusMarker = vi.fn();
 
