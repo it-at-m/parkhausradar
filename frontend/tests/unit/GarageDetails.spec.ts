@@ -304,6 +304,24 @@ describe("GarageDetails trend", () => {
     );
   });
 
+  test("shows no trend once the counts are implausible", async () => {
+    // given: the counter just started to report more free spaces than the garage has
+    vi.mocked(getGarageHistory).mockResolvedValue(
+      history((minutesAgo) => (minutesAgo === 0 ? 843 : 100 + 2 * minutesAgo))
+    );
+
+    // when
+    const wrapper = mountDetails(
+      createGarage({ freeSpaces: { value: 843, measuredAt: NOW } })
+    );
+    await flushPromises();
+
+    // then
+    expect(wrapper.find("[data-test=garage-details-trend]").exists()).toBe(
+      false
+    );
+  });
+
   test("shows no trend if the history cannot be loaded", async () => {
     // given
     vi.mocked(getGarageHistory).mockRejectedValue(new Error("down"));

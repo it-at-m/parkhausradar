@@ -25,6 +25,7 @@ import IndexRoute from "../../src/routes/index.vue";
 vi.mock("../../src/api/garages-client", () => ({
   getGarages: vi.fn(),
   getGarageHistories: vi.fn(async () => new Map()),
+  getGarageHistory: vi.fn(async () => ({ freeSpaces: [], capacity: [] })),
 }));
 
 const focusMarker = vi.fn();

@@ -14,7 +14,7 @@ const MIN_VALUES_PER_WINDOW = 4;
 // 30 minutes held for the next 30 minutes in 76 to 94 % of the cases, depending on the garage. Smaller changes
 // count as steady, as they turned around too often.
 const MIN_CHANGE_SHARE = 0.05;
-// About a third of all trends in the same counts reach 10 %, which kept their direction in 90 % of the cases
+// In the same counts, about a third of all trends reach 10 %. Their direction held in 90 % of the cases.
 const FAST_CHANGE_SHARE = 0.1;
 
 /** Loaded from the history of the free spaces and the capacity, both oldest first */

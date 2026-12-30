@@ -290,15 +290,17 @@ const occupancy = computed(() => getOccupancy(props.garage));
 const innerSurfaceColor = computed(() =>
   xs.value ? "surface" : "surface-light"
 );
-const colors = computed(
-  () => GARAGE_STATUS_COLORS[getGarageStatus(props.garage, now.value)]
-);
+const status = computed(() => getGarageStatus(props.garage, now.value));
+const colors = computed(() => GARAGE_STATUS_COLORS[status.value]);
 const trend = useGarageTrend(
   () => props.garage,
   () => now.value
 );
 const describeTrend = useTrendDescription();
-const trendText = computed(() => trend.value && describeTrend(trend.value));
+// Counts that are outdated or implausible by now say nothing about the trend, even if the earlier ones do
+const trendText = computed(() =>
+  trend.value && status.value !== "unknown" ? describeTrend(trend.value) : null
+);
 
 const settingsStore = useSettingsStore();
 const snackbarStore = useSnackbarStore();
