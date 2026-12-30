@@ -13,6 +13,7 @@ import BarrierefreiheitPage from "../../src/routes/barrierefreiheit.vue";
 import DatenschutzPage from "../../src/routes/datenschutz.vue";
 import ImpressumPage from "../../src/routes/impressum.vue";
 import InfoPage from "../../src/routes/info.vue";
+import { setScreenWidth } from "./screenWidth";
 
 const LOCALE_KEY = "parkhausradar.localePreference";
 const MAP_APP_KEY = "parkhausradar.mapAppPreference";
@@ -20,7 +21,7 @@ const MAP_APP_KEY = "parkhausradar.mapAppPreference";
 let wrapper: VueWrapper | undefined;
 
 beforeAll(() => {
-  // Browser APIs used by Vuetify overlays and theme detection which jsdom does not provide
+  // Browser APIs used by Vuetify overlays which jsdom does not provide
   vi.stubGlobal(
     "ResizeObserver",
     vi.fn(
@@ -37,27 +38,15 @@ beforeAll(() => {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   });
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  }));
 });
 
-afterEach(() => {
+afterEach(async () => {
   wrapper?.unmount();
   wrapper = undefined;
   localStorage.clear();
   vi.restoreAllMocks();
-  setScreenWidth(1024);
+  await setScreenWidth(1024);
 });
-
-// Vuetify reads the screen width on resize
-function setScreenWidth(width: number) {
-  window.innerWidth = width;
-  window.dispatchEvent(new Event("resize"));
-}
 
 async function mountApp(deviceLanguages: string[]) {
   vi.spyOn(navigator, "languages", "get").mockReturnValue(deviceLanguages);
@@ -196,12 +185,12 @@ describe("TheSettings opening", () => {
 
   test("moves the focus into the panel when turning a phone replaces the full screen dialog", async () => {
     // given
-    setScreenWidth(375);
+    await setScreenWidth(375);
     await mountApp(["de-DE"]);
     await openSettings();
 
     // when
-    setScreenWidth(760);
+    await setScreenWidth(760);
     await flushPromises();
 
     // then
@@ -229,7 +218,7 @@ describe("TheSettings opening", () => {
 
   test("names the full screen dialog on small screens", async () => {
     // given
-    setScreenWidth(375);
+    await setScreenWidth(375);
     await mountApp(["de-DE"]);
 
     // when

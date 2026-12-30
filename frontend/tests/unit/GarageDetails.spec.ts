@@ -16,6 +16,7 @@ import i18n from "../../src/plugins/i18n";
 import vuetify from "../../src/plugins/vuetify";
 import { useSettingsStore } from "../../src/stores/settings";
 import { useSnackbarStore } from "../../src/stores/snackbar";
+import { setScreenWidth } from "./screenWidth";
 
 vi.mock("../../src/api/garages-client", () => ({
   getGarageHistory: vi.fn(),
@@ -101,12 +102,6 @@ function isRouteDialogShown(): boolean {
 // jsdom has no PointerEvent, a MouseEvent of the same type carries everything the sheet reads
 async function pointer(element: Element, type: string, clientY: number) {
   element.dispatchEvent(new MouseEvent(type, { clientY, bubbles: true }));
-  await nextTick();
-}
-
-async function setScreenWidth(width: number) {
-  window.innerWidth = width;
-  window.dispatchEvent(new Event("resize"));
   await nextTick();
 }
 

@@ -21,6 +21,7 @@ import { getGarages } from "../../src/api/garages-client";
 import i18n from "../../src/plugins/i18n";
 import vuetify from "../../src/plugins/vuetify";
 import IndexRoute from "../../src/routes/index.vue";
+import { setScreenWidth } from "./screenWidth";
 
 vi.mock("../../src/api/garages-client", () => ({
   getGarages: vi.fn(),
@@ -79,12 +80,6 @@ async function mountIndex(path = "/") {
   return wrapper;
 }
 
-// Vuetify reads the screen width on resize
-function setScreenWidth(width: number) {
-  window.innerWidth = width;
-  window.dispatchEvent(new Event("resize"));
-}
-
 function toggle() {
   const button = wrapper?.find("[data-test=view-toggle-btn]");
   if (!button) {
@@ -137,9 +132,9 @@ beforeAll(() => {
   });
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   i18n.global.locale.value = "de";
-  setScreenWidth(DESKTOP_WIDTH);
+  await setScreenWidth(DESKTOP_WIDTH);
   vi.mocked(getGarages).mockResolvedValue([OPER]);
 });
 
@@ -271,7 +266,7 @@ describe("index view toggle", () => {
 describe("index list closing", () => {
   test("closes the list with its back button on small screens", async () => {
     // given
-    setScreenWidth(MOBILE_WIDTH);
+    await setScreenWidth(MOBILE_WIDTH);
     await mountIndex();
     await toggle().trigger("click");
     await flushPromises();
@@ -291,7 +286,7 @@ describe("index list closing", () => {
 
   test("names the full screen list by its title on small screens", async () => {
     // given
-    setScreenWidth(MOBILE_WIDTH);
+    await setScreenWidth(MOBILE_WIDTH);
     await mountIndex();
 
     // when
@@ -356,7 +351,7 @@ describe("index garage selection on small screens", () => {
 
   test("keeps the details when the screen shrinks with the list behind them", async () => {
     // given
-    setScreenWidth(DESKTOP_WIDTH);
+    await setScreenWidth(DESKTOP_WIDTH);
     await mountIndex("/?view=list&garage=P1");
 
     // when
@@ -468,7 +463,7 @@ describe("index garage selection on larger screens", () => {
     "replaces the list with the details at a width of %ipx",
     async (width) => {
       // given
-      setScreenWidth(width);
+      await setScreenWidth(width);
       await mountIndex("/?view=list");
 
       // when
