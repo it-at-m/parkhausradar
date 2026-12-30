@@ -46,7 +46,11 @@ import {
   PARKING_SYMBOL,
   UNKNOWN_FREE_SPACES,
 } from "@/constants";
-import { getGarageStatus, isGarageDataOutdated } from "@/util/garageStatus";
+import {
+  getFreeSpaces,
+  getGarageStatus,
+  isGarageDataOutdated,
+} from "@/util/garageStatus";
 
 const props = defineProps<{
   map: MapLibreMap;
@@ -77,7 +81,7 @@ function onFocus(event: FocusEvent) {
 
 const { t } = useI18n();
 const freeSpaces = computed(
-  () => props.garage.freeSpaces?.value ?? UNKNOWN_FREE_SPACES
+  () => getFreeSpaces(props.garage)?.value ?? UNKNOWN_FREE_SPACES
 );
 const colors = computed(
   () => GARAGE_STATUS_COLORS[getGarageStatus(props.garage, props.now)]
@@ -85,7 +89,8 @@ const colors = computed(
 
 // Read by screen readers, as the visible content is only a number
 const label = computed(() => {
-  const { name, freeSpaces, capacity } = props.garage;
+  const { name, capacity } = props.garage;
+  const freeSpaces = getFreeSpaces(props.garage);
   if (!freeSpaces) {
     return t("components.theMap.garageWithoutData", { name });
   }

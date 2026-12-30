@@ -272,6 +272,7 @@ describe("TheMap garages", () => {
       case: "without capacity",
       garage: { ...OPER, capacity: null },
       label: "Oper: 312 frei",
+      count: "312",
     },
     {
       case: "with outdated counts without capacity",
@@ -284,15 +285,23 @@ describe("TheMap garages", () => {
         },
       },
       label: "Oper: 312 frei, Stand veraltet",
+      count: "312",
+    },
+    {
+      case: "with more free spaces than the garage has",
+      garage: { ...OPER, freeSpaces: { value: 843, measuredAt: NOW } },
+      label: "Oper: keine Daten",
+      count: "?",
     },
     {
       case: "without any counts",
       garage: { ...OPER, freeSpaces: null, capacity: null },
       label: "Oper: keine Daten",
+      count: "?",
     },
   ])(
     "announces what the marker of a garage $case shows",
-    async ({ garage, label }) => {
+    async ({ garage, label, count }) => {
       // given
       vi.mocked(getGarages).mockResolvedValue([garage]);
 
@@ -302,9 +311,7 @@ describe("TheMap garages", () => {
       // then
       const marker = findMarker("Oper");
       expect(marker.getAttribute("aria-label")).toBe(label);
-      expect(marker.querySelector(".free-spaces")?.textContent).toBe(
-        garage.freeSpaces ? "312" : "?"
-      );
+      expect(marker.querySelector(".free-spaces")?.textContent).toBe(count);
     }
   );
 

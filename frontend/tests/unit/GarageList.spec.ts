@@ -135,6 +135,12 @@ describe("GarageList content", () => {
       occupancy: "Stand veraltet",
     },
     {
+      case: "with more free spaces than the garage has",
+      overrides: { freeSpaces: { value: 843, measuredAt: NOW } },
+      freeSpaces: "?",
+      occupancy: "Keine Daten",
+    },
+    {
       case: "without any counts",
       overrides: { freeSpaces: null, capacity: null },
       freeSpaces: "?",
