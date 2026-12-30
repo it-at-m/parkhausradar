@@ -3,13 +3,14 @@ import type { Measurement } from "@/types/Garage";
 import { GARAGE_DATA_MAX_AGE_MS } from "@/util/garageStatus";
 
 const TREND_MINUTES = 30;
-// The trend compares with the five minutes before half an hour ago, the rest leaves room for a delayed collector
-const HISTORY_MINUTES = TREND_MINUTES + 10;
 
 const MINUTE_MS = 60_000;
 // Each end of the trend is the median of five minutes, so a single outlier of the counter does not tip it
 const WINDOW_MS = 5 * MINUTE_MS;
 const MIN_VALUES_PER_WINDOW = 4;
+// Reaches back to the earlier end of the trend, even if the latest count is as old as accepted
+const HISTORY_MS =
+  TREND_MINUTES * MINUTE_MS + WINDOW_MS + GARAGE_DATA_MAX_AGE_MS;
 // Calibrated with the counts from November and December 2026: above 5 % of the capacity the direction of the last
 // 30 minutes held for the next 30 minutes in 76 to 94 % of the cases, depending on the garage. Smaller changes
 // count as steady, as they turned around too often.
@@ -28,7 +29,7 @@ export type GarageTrend =
 
 /** The time since which the counts are needed to tell the trend */
 export function getHistoryStart(now: Date): Date {
-  return new Date(now.getTime() - HISTORY_MINUTES * MINUTE_MS);
+  return new Date(now.getTime() - HISTORY_MS);
 }
 
 interface Occupied {

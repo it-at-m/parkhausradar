@@ -300,7 +300,7 @@ describe("GarageDetails trend", () => {
     expect(wrapper.get("[data-test=garage-details-trend]").text()).toBe(label);
     expect(getGarageHistory).toHaveBeenCalledWith(
       "P1",
-      new Date(NOW.getTime() - 40 * MINUTE)
+      new Date(NOW.getTime() - 50 * MINUTE)
     );
   });
 

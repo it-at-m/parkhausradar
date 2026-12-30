@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import type { GarageHistory } from "../../src/util/garageTrend";
 
-import { getGarageTrend } from "../../src/util/garageTrend";
+import { getGarageTrend, getHistoryStart } from "../../src/util/garageTrend";
 
 const NOW = new Date("2026-11-28T11:00:00Z");
 const MINUTE = 60_000;
@@ -156,6 +156,26 @@ describe("getGarageTrend", () => {
 
     // then
     expect(trend).toBeNull();
+  });
+
+  test("still tells the trend from the loaded history if the latest count is 15 minutes old", () => {
+    // given: a filling garage whose counts stopped 15 minutes ago
+    const loadedMinutes =
+      (NOW.getTime() - getHistoryStart(NOW).getTime()) / MINUTE;
+    const delayed = history(
+      (minutesAgo) => 100 + minutesAgo,
+      undefined,
+      loadedMinutes
+    );
+    delayed.freeSpaces = delayed.freeSpaces.filter(
+      ({ measuredAt }) => NOW.getTime() - measuredAt.getTime() >= 15 * MINUTE
+    );
+
+    // when
+    const trend = getGarageTrend(delayed, NOW);
+
+    // then
+    expect(trend).toBe("fillingFast");
   });
 
   test("shows no trend once the counts are outdated", () => {

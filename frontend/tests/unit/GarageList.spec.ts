@@ -296,7 +296,7 @@ describe("GarageList trend", () => {
       items().map((item) => item.find("[data-test=garage-list-trend]").exists())
     ).toEqual([true, true, false, true, true, false]);
     expect(getGarageHistories).toHaveBeenCalledExactlyOnceWith(
-      new Date(NOW.getTime() - 40 * MINUTE)
+      new Date(NOW.getTime() - 50 * MINUTE)
     );
   });
 
