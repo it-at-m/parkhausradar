@@ -193,18 +193,29 @@ describe("GarageDetails content", () => {
     ).toBe(false);
   });
 
-  test("explains missing occupancy data", () => {
-    // when
-    const wrapper = mountDetails(
-      createGarage({ freeSpaces: null, capacity: null })
-    );
+  test.for([
+    { case: "missing", overrides: { freeSpaces: null, capacity: null } },
+    {
+      case: "above the capacity",
+      overrides: { freeSpaces: { value: 463, measuredAt: NOW } },
+    },
+  ])(
+    "explains that there is no occupancy data if the counts are $case",
+    ({ overrides }) => {
+      // when
+      const wrapper = mountDetails(createGarage(overrides));
 
-    // then
-    expect(wrapper.text()).toContain("Keine aktuellen Belegungsdaten");
-    expect(
-      wrapper.find("[data-test=garage-details-free-spaces]").exists()
-    ).toBe(false);
-  });
+      // then
+      expect(wrapper.text()).toContain("Keine aktuellen Belegungsdaten");
+      expect(wrapper.text()).not.toContain("Stand:");
+      expect(
+        wrapper.find("[data-test=garage-details-free-spaces]").exists()
+      ).toBe(false);
+      expect(
+        wrapper.find("[data-test=garage-details-occupancy]").exists()
+      ).toBe(false);
+    }
+  );
 
   test("shows free spaces without occupancy if the capacity is unknown", () => {
     // when
@@ -220,22 +231,6 @@ describe("GarageDetails content", () => {
       false
     );
     expect(wrapper.text()).toContain("Stand: vor 2 Min.");
-  });
-
-  test("shows no occupancy if more spaces are free than the garage has", () => {
-    // when
-    const wrapper = mountDetails(
-      createGarage({ freeSpaces: { value: 463, measuredAt: NOW } })
-    );
-
-    // then
-    expect(wrapper.get("[data-test=garage-details-free-spaces]").text()).toBe(
-      "463"
-    );
-    expect(wrapper.find("[data-test=garage-details-occupancy]").exists()).toBe(
-      false
-    );
-    expect(wrapper.text()).not.toContain("belegt");
   });
 
   test("keeps the time of the counts up to date", async () => {

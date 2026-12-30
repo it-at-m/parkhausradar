@@ -134,9 +134,9 @@
                   density="comfortable"
                 >
                   {{
-                    garage.freeSpaces
+                    getFreeSpaces(garage)
                       ? t("components.garageList.free", {
-                          free: garage.freeSpaces.value,
+                          free: getFreeSpaces(garage)?.value,
                         })
                       : UNKNOWN_FREE_SPACES
                   }}
@@ -225,6 +225,7 @@ import { GARAGE_STATUS_COLORS, UNKNOWN_FREE_SPACES } from "@/constants";
 import { useBusyHintStore } from "@/stores/busyHint";
 import { toPercentString } from "@/util/formatter";
 import {
+  getFreeSpaces,
   getGarageStatus,
   getOccupancy,
   isGarageDataOutdated,
@@ -298,7 +299,7 @@ function describeOccupancy(garage: Garage): {
   visible: string;
   spoken: string;
 } {
-  if (!garage.freeSpaces) {
+  if (!getFreeSpaces(garage)) {
     const text = t("components.garageList.noData");
     return { visible: text, spoken: text };
   }

@@ -1,4 +1,4 @@
-import type { Garage } from "@/types/Garage";
+import type { Garage, Measurement } from "@/types/Garage";
 
 export type GarageStatus = "free" | "limited" | "full" | "unknown";
 
@@ -18,18 +18,27 @@ const BUSY_START_FREE_SHARE = 0.1;
 const BUSY_END_FREE_SHARE = 0.12;
 
 /**
+ * The reported free spaces, null without data or if the count is impossible, e.g. above the capacity
+ */
+export function getFreeSpaces(garage: Garage): Measurement | null {
+  const { freeSpaces, capacity } = garage;
+  if (
+    !freeSpaces ||
+    freeSpaces.value < 0 ||
+    (capacity && (capacity.value <= 0 || freeSpaces.value > capacity.value))
+  ) {
+    return null;
+  }
+  return freeSpaces;
+}
+
+/**
  * Share of occupied spaces, null without data or if the reported values do not fit together
  */
 export function getOccupancy(garage: Garage): number | null {
-  const free = garage.freeSpaces?.value;
+  const free = getFreeSpaces(garage)?.value;
   const capacity = garage.capacity?.value;
-  if (
-    free === undefined ||
-    capacity === undefined ||
-    capacity <= 0 ||
-    free < 0 ||
-    free > capacity
-  ) {
+  if (free === undefined || capacity === undefined) {
     return null;
   }
   return (capacity - free) / capacity;

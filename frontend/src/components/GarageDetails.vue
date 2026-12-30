@@ -82,76 +82,73 @@
             :color="innerSurfaceColor"
             rounded="lg"
           >
-            <template v-if="garage.freeSpaces">
-              <!-- Wraps on narrow screens, so the trend moves below instead of squeezing the free spaces -->
-              <div class="d-flex flex-wrap align-center gc-4 gr-2">
-                <p class="d-flex align-baseline ga-2 text-no-wrap">
-                  <span
-                    class="free-spaces text-display-small font-weight-medium"
-                    data-test="garage-details-free-spaces"
-                  >
-                    {{ garage.freeSpaces.value }}
-                  </span>
-                  <span class="text-body-large text-medium-emphasis">
+            <template v-if="freeSpaces">
+              <p class="d-flex align-baseline ga-2 ma-0 text-no-wrap">
+                <span
+                  class="free-spaces text-display-small font-weight-medium"
+                  data-test="garage-details-free-spaces"
+                >
+                  {{ freeSpaces.value }}
+                </span>
+                <span class="text-body-large text-medium-emphasis">
+                  {{
+                    garage.capacity
+                      ? t("components.garageDetails.ofCapacityFree", {
+                          capacity: garage.capacity.value,
+                        })
+                      : t("components.garageDetails.free")
+                  }}
+                </span>
+              </p>
+              <template v-if="occupancy !== null">
+                <v-progress-linear
+                  class="my-3"
+                  data-test="garage-details-occupancy"
+                  :model-value="Math.round(occupancy * 100)"
+                  :color="colors.background"
+                  :aria-label="t('components.garageDetails.occupancy')"
+                  height="8"
+                  rounded
+                />
+                <div
+                  class="meta d-flex flex-wrap justify-space-between gc-4 text-body-medium"
+                >
+                  <span class="text-medium-emphasis">
                     {{
-                      garage.capacity
-                        ? t("components.garageDetails.ofCapacityFree", {
-                            capacity: garage.capacity.value,
-                          })
-                        : t("components.garageDetails.free")
+                      t("components.garageDetails.occupied", {
+                        percent: toPercentString(occupancy, locale),
+                      })
                     }}
                   </span>
-                </p>
-                <!-- Neutral instead of a status color, which already tells how full the garage is -->
-                <p
-                  v-if="trendText"
-                  class="d-flex align-center ga-1 ms-auto text-body-medium font-weight-medium text-no-wrap"
-                  data-test="garage-details-trend"
-                >
-                  <v-icon
-                    :icon="trendText.icon"
-                    size="18"
-                  />
-                  {{ trendText.label }}
-                </p>
-              </div>
-              <v-progress-linear
-                v-if="occupancy !== null"
-                class="my-3"
-                data-test="garage-details-occupancy"
-                :model-value="Math.round(occupancy * 100)"
-                :color="colors.background"
-                :aria-label="t('components.garageDetails.occupancy')"
-                height="8"
-                rounded
-              />
-              <div
-                class="meta d-flex justify-space-between ga-4 text-body-small text-medium-emphasis"
-                :class="{ 'mt-3': occupancy === null }"
-              >
-                <span v-if="occupancy !== null">
-                  {{
-                    t("components.garageDetails.occupied", {
-                      percent: toPercentString(occupancy, locale),
-                    })
-                  }}
-                </span>
-                <span class="ms-auto">
-                  {{
-                    t("components.garageDetails.updated", {
-                      time: toRelativeTimeString(
-                        garage.freeSpaces.measuredAt,
-                        now,
-                        locale
-                      ),
-                    })
-                  }}
-                </span>
-              </div>
+                  <!-- Neutral instead of a status color, which already tells how full the garage is -->
+                  <span
+                    v-if="trendText"
+                    class="d-flex align-center ga-1 font-weight-medium text-no-wrap"
+                    data-test="garage-details-trend"
+                  >
+                    <v-icon
+                      :icon="trendText.icon"
+                      size="18"
+                    />
+                    {{ trendText.label }}
+                  </span>
+                </div>
+              </template>
+              <p class="meta ma-0 mt-2 text-body-small text-medium-emphasis">
+                {{
+                  t("components.garageDetails.updated", {
+                    time: toRelativeTimeString(
+                      freeSpaces.measuredAt,
+                      now,
+                      locale
+                    ),
+                  })
+                }}
+              </p>
             </template>
             <p
               v-else
-              class="text-body-large text-medium-emphasis"
+              class="ma-0 text-body-large text-medium-emphasis"
             >
               {{ t("components.garageDetails.noData") }}
             </p>
@@ -255,7 +252,11 @@ import { useSettingsStore } from "@/stores/settings";
 import { useSnackbarStore } from "@/stores/snackbar";
 import { toPercentString, toRelativeTimeString } from "@/util/formatter";
 import { getGarageLink } from "@/util/garageLink";
-import { getGarageStatus, getOccupancy } from "@/util/garageStatus";
+import {
+  getFreeSpaces,
+  getGarageStatus,
+  getOccupancy,
+} from "@/util/garageStatus";
 import { getRouteUrl } from "@/util/mapApps";
 import { isOverlayOpen } from "@/util/overlay";
 
@@ -285,6 +286,7 @@ const now = useNow({
 const root = useTemplateRef("root");
 const routeButton = useTemplateRef<ComponentPublicInstance>("routeButton");
 
+const freeSpaces = computed(() => getFreeSpaces(props.garage));
 const occupancy = computed(() => getOccupancy(props.garage));
 // The sheet has the gray background of the full screen pages, its boxes stand out in the surface color
 const innerSurfaceColor = computed(() =>
